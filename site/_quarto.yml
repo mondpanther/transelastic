@@ -10,6 +10,8 @@ website:
   title: "transelastic"
   description: "Firm-level cross-price elasticities and markups from a translog revenue function"
   navbar:
+    background: "#1b4f72"
+    foreground: "#ffffff"
     left:
       - href: index.qmd
         text: Home

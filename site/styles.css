@@ -1,2 +1,5 @@
 h1, h2, h3 { color: #1b4f72; }
 .navbar { background: #1b4f72; }
+.navbar .navbar-brand, .navbar .nav-link, .navbar .navbar-nav .nav-link { color: #ffffff !important; opacity: .92; }
+.navbar .nav-link:hover, .navbar .nav-link.active, .navbar .navbar-brand:hover { color: #ffffff !important; opacity: 1; text-decoration: underline; text-underline-offset: 6px; }
+.navbar .nav-item .bi { color: #ffffff; }
