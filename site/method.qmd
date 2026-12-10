@@ -1,0 +1,74 @@
+---
+title: "Method"
+---
+
+## Technology and demand
+
+Each firm $i$ has a homogeneous translog production function in labour, energy, materials and capital,
+
+$$
+q = a + \sum_z \alpha_z x_z + \tfrac12 \sum_z \sum_o \alpha_{zo} x_z x_o, \qquad \alpha_{zo} = \alpha_{oz},
+$$
+
+so that output elasticities are linear in log inputs, $\partial q/\partial x_z = \alpha_z + \sum_o \alpha_{zo} x_o$. Homogeneity of degree $\gamma$ leaves six free curvature terms $\alpha_{LL}, \alpha_{LE}, \alpha_{LM}, \alpha_{EE}, \alpha_{EM}, \alpha_{MM}$; Cobb–Douglas sets all six to zero. Firms face a constant-elasticity demand curve, so log revenue is $r_{it} = (\lambda_i + q_{it})/\mu_i$ with a **firm-specific markup** $\mu_i$.
+
+In the short run capital is fixed and the firm chooses $L, E, M$. The first-order conditions are the **share identity**
+
+$$
+\frac{1}{\mu_i}\frac{\partial q_{it}}{\partial x_{z,it}} = S_{z,it} \equiv \frac{W_{z,it} X_{z,it}}{R_{it}}, \qquad z \in \{L, E, M\}.
+$$
+
+Differentiating the FOCs gives the matrix of own- and cross-price elasticities of the variable inputs,
+
+$$
+\boldsymbol\rho_{it} = \boldsymbol\Phi_{it}^{-1}, \qquad \Phi_{zo,it} = S_{o,it} + \frac{\alpha_{zo}}{\mu_i S_{z,it}} - \mathbf 1[z = o],
+$$
+
+which needs only the firm's shares and $\alpha_{zo}/\mu_i$. Under Cobb–Douglas, $\rho_{LE} = -S_E/(1 - S_L - S_E - S_M)$.
+
+## Estimation
+
+Substituting the translog identity $\sum_z x_z \partial q/\partial x_z = \sum_z \alpha_z x_z + \sum_z\sum_o \alpha_{zo} x_z x_o$ and the FOCs (homogeneity for capital) into the revenue function removes the first-order terms,
+
+$$
+\Gamma^n_{it} \equiv \frac{r_{it} - \sum_{z \in V} S_{z,it}(x_{z,it} - k_{it})}{S_{n,it}}, \qquad
+\Gamma^n_{it}\Big(\frac{\alpha_n}{\gamma} + \sum_o \frac{\alpha_{no}}{\gamma} x_{o,it}\Big)
+= k_{it} - \tfrac12 \sum_z \frac{\alpha_{zz}}{\gamma} x_{z,it}^2 - \sum_{z<o} \frac{\alpha_{zo}}{\gamma} x_{z,it} x_{o,it} + \frac{\omega_{it}}{\gamma},
+$$
+
+where the FOC of a normalising input $n$ has been used a second time to divide out $\mu_i/\gamma$. This is a regression of log capital on observed transformations, linear in $\theta = \{\alpha_n/\gamma;\ \alpha_{zo}/\gamma\}$; with $n = E, M, L$ it is a stacked system of three equations sharing the curvature.
+
+Productivity is AR(1), $\omega_{it} = \varphi\,\omega_{it-1} + \xi_{it}$. After quasi-differencing, the lagged right-hand-side variables ($\Gamma^n_{it-1}$, lagged log inputs, their squares and cross-products) and pre-determined capital $k_{it}$ are the instruments:
+
+$$
+\mathbb E\!\left[\mathbf z_{it}\, \xi_{it}(\theta, \varphi)\right] = \mathbf 0 .
+$$
+
+For given $\varphi$ the problem is linear GMM, so $\theta$ is concentrated out and $\varphi$ found by a one-dimensional search; two-step GMM with standard errors clustered by firm. Optionally, a lasso-type penalty on the six curvature terms (Caner 2009), with the penalty chosen by a GMM-BIC (Andrews and Lu 2001), decides which terms the data support; the kept terms are refit by plain GMM.
+
+## Recovering markups and elasticities
+
+The estimates identify $\alpha_{zo}/\gamma$. The FOC of any variable input returns the markup up to returns to scale,
+
+$$
+\frac{\mu_{it}}{\gamma} = \frac{(1/\gamma)\,\partial q_{it}/\partial x_{n,it}}{S_{n,it}},
+$$
+
+and the elasticities need $\alpha_{zo}/\mu_{it} = (\alpha_{zo}/\gamma)\cdot(\gamma/\mu_{it})$, in which $\gamma$ cancels. So the firm-level elasticity matrix is identified without knowing returns to scale; only the level of the markup is.
+
+## Where this sits
+
+The translog cost-function literature (Christensen, Jorgenson and Lau 1973; Berndt and Wood 1975; Griffin and Gregory 1976) estimates the same elasticities from share equations in input prices, at sector or country level, under perfect competition and with one elasticity per sector; firm-level follow-ups (Woodland 1993; Nguyen and Streitwieser 1999; Arnberg and Bjørner 2007; Haller and Hyland 2014; Bardazzi, Oropallo and Pazienza 2015) keep both assumptions. Here the primal revenue function is used with quantities, the markup is firm-specific and recovered from the same FOCs, and elasticities are firm-level outputs.
+
+Relative to the production-function literature (Olley and Pakes 1996; Levinsohn and Petrin 2003; Ackerberg, Caves and Frazer 2015; De Loecker and Warzynski 2012): the proxy approach needs a control function for productivity, which — as ACF show — is not identified if the variable inputs are truly variable; its fix, that they are not so variable, breaks the first-order condition that markups are read from. Here the FOCs go in before estimation, so there is nothing to estimate that the structure already imposes, and the same FOCs then deliver $\mu/\gamma$ and $\boldsymbol\rho$.
+
+## References
+
+- Ackerberg, D., Caves, K. and Frazer, G. (2015). Identification properties of recent production function estimators. *Econometrica* 83, 2411–2451.
+- Andrews, D.W.K. and Lu, B. (2001). Consistent model and moment selection procedures for GMM estimation. *Journal of Econometrics* 101, 123–164.
+- Berndt, E.R. and Wood, D.O. (1975). Technology, prices, and the derived demand for energy. *Review of Economics and Statistics* 57, 259–268.
+- Caner, M. (2009). Lasso-type GMM estimator. *Econometric Theory* 25, 270–290.
+- Christensen, L.R., Jorgenson, D.W. and Lau, L.J. (1973). Transcendental logarithmic production frontiers. *Review of Economics and Statistics* 55, 28–45.
+- De Loecker, J. and Warzynski, F. (2012). Markups and firm-level export status. *American Economic Review* 102, 2437–2471.
+- Forlani, E., Martin, R., Mion, G. and Muûls, M. (2023). Unraveling firms: demand, productivity and markups heterogeneity. *Economic Journal* 133, 1308–1342.
+- Haller, S.A. and Hyland, M. (2014). Capital–energy substitution: evidence from a panel of Irish manufacturing firms. *Energy Economics* 45, 501–510.

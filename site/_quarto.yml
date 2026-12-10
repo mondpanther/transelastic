@@ -1,0 +1,32 @@
+project:
+  type: website
+  output-dir: ../docs
+  render:
+    - index.qmd
+    - montecarlo.qmd
+    - method.qmd
+
+website:
+  title: "transelastic"
+  description: "Firm-level cross-price elasticities and markups from a translog revenue function"
+  navbar:
+    left:
+      - href: index.qmd
+        text: Home
+      - href: montecarlo.qmd
+        text: Monte Carlo lab
+      - href: method.qmd
+        text: Method
+    right:
+      - icon: github
+        href: https://github.com/mondpanther/transelastic
+  page-footer: "transelastic — Ralf Martin and Costanza Tomaselli, Imperial College Business School"
+
+format:
+  html:
+    theme: cosmo
+    toc: true
+    css: styles.css
+
+filters:
+  - shinylive

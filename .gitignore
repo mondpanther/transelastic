@@ -1,0 +1,8 @@
+.Rproj.user
+.Rhistory
+.RData
+.DS_Store
+site/_site
+site/.quarto
+site/*_files
+_to_delete_transelastic.zip

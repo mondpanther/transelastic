@@ -1,0 +1,61 @@
+---
+title: "transelastic"
+subtitle: "Firm-level cross-price elasticities and markups from a translog revenue function"
+---
+
+`transelastic` estimates how much labour, energy and materials respond to each other's prices — own- and cross-price elasticities — **firm by firm**, together with each firm's markup, from an ordinary firm panel: revenue, the wage, energy and materials bills, and input quantities. It is the estimator behind Martin and Tomaselli, *Who loses jobs when energy prices rise? Firm-level elasticities and the targeting of support*.
+
+Two ideas make this possible with so little data:
+
+1. **Take the first-order conditions seriously.** For a firm with revenue function $r_{it} = (\lambda_i + q_{it})/\mu_i$ and a translog $q$, the FOCs of the variable inputs say that revenue shares equal output elasticities divided by the markup, $S_{z,it} = (\partial q_{it}/\partial x_{z,it})/\mu_i$. Substituting them into the revenue function replaces all first-order coefficients by observed shares; using them once more removes the firm-specific markup. What is left is a regression of log capital on observed transformations of revenue, shares and log inputs, with nine curvature parameters — no proxy for productivity, no first stage.
+2. **The same FOCs give the firm-level objects back.** With the curvature estimated, each firm-year's shares return its markup over marginal cost (up to returns to scale) and its full matrix of price elasticities, $\boldsymbol\rho_{it} = \boldsymbol\Phi_{it}^{-1}$ with $\Phi_{zo} = S_o + \alpha_{zo}/(\mu S_z) - \mathbf 1[z=o]$. Returns to scale cancel in $\alpha_{zo}/\mu$, so the elasticities do not depend on them.
+
+## Install
+
+```r
+# install.packages("remotes")
+remotes::install_github("mondpanther/transelastic")
+```
+
+The package depends only on base R and `MASS`.
+
+## Quick start
+
+```r
+library(transelastic)
+
+# a technology with known curvature, and a simulated panel with known firm-level elasticities
+tl <- translog_tech_ces(alpha1 = c(L = .30, E = .04, M = .44, K = .22), rho_ces = -0.3,
+                        A_override = list(LE = -0.01))
+panel <- simulate_translog_panel(N = 300, years = 2015:2022, tl = tl)
+
+# estimate: three stacked equations (energy, materials, labour as normalisers)
+fit <- translog_gmm(panel, norm = c("E", "M", "L"))
+fit
+#> Curvature (alpha_zo / gamma), variable inputs:
+#>         L       E       M
+#> L -0.0632 -0.0100  0.0392
+#> E -0.0100 -0.0116  0.0053
+#> M  0.0392  0.0053 -0.0743
+
+round(tl$A[1:3, 1:3], 4)          # the truth
+coef_table(fit)                   # estimates, clustered standard errors
+head(fit$data[, c("id", "year", "mu", "mu_over_gamma_hat", "rho_LE", "rho_LE_hat")])
+```
+
+On your own data, the data frame needs one row per firm-year with columns `id`, `year`, log revenue `r`, log inputs `l`, `e`, `m`, `k`, and the wage, energy and materials bills `le`, `ee`, `me` in the same money units as revenue. Estimate sector by sector (the curvature is a sector parameter; markups and elasticities are firm-level outputs):
+
+```r
+fit <- translog_gmm(my_sector, norm = c("E", "M", "L"), lasso = "bic")
+elas <- predict_firm(fit, my_sector)   # markups and elasticities for every firm-year, lag or not
+```
+
+`lasso = "bic"` lets a lasso-type GMM (Caner 2009) decide, sector by sector, which of the six curvature terms the data support; the rest are refit by plain GMM.
+
+## Try it in the browser
+
+The [Monte Carlo lab](montecarlo.qmd) runs the whole pipeline in your browser: choose the technology, the dispersion of markups and prices, the sample size, and see how well the estimator recovers the curvature, the markups and the firm-level elasticities.
+
+## Reference
+
+Martin, R. and Tomaselli, C. (2026). Who loses jobs when energy prices rise? Firm-level elasticities and the targeting of support. Working paper, Imperial College Business School.

@@ -1,0 +1,6 @@
+^site$
+^docs$
+^_extensions$
+^\.github$
+^README\.Rmd$
+^LICENSE\.md$

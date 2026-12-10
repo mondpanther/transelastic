@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.7.32">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Monte Carlo lab – transelastic</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-7f537555e85d979099ed792706140d7e.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<meta name="shinylive:serviceworker_dir" content=".">
+<script src="site_libs/quarto-contrib/shinylive-0.11.0/shinylive/load-shinylive-sw.js" type="module"></script>
+<script src="site_libs/quarto-contrib/shinylive-0.11.0/shinylive/run-python-blocks.js" type="module"></script>
+<link href="site_libs/quarto-contrib/shinylive-0.11.0/shinylive/shinylive.css" rel="stylesheet">
+<link href="site_libs/quarto-contrib/shinylive-quarto-css/shinylive-quarto.css" rel="stylesheet">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+<link rel="stylesheet" href="styles.css">
+</head>
+
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="./index.html">
+    <span class="navbar-title">transelastic</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="./index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link active" href="./montecarlo.html" aria-current="page"> 
+<span class="menu-text">Monte Carlo lab</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./method.html"> 
+<span class="menu-text">Method</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/mondpanther/transelastic"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-full page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    
+<!-- main -->
+<main class="content column-page" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Monte Carlo lab</h1>
+</div>
+
+
+
+<div class="quarto-title-meta column-page">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>Choose a technology, how heterogeneous the firms are, and the sample size. Each replication simulates a panel from that technology (firms solve their first-order conditions exactly, so the true firm-level elasticities and markups are known), estimates it with <code>translog_gmm()</code> and compares the estimates with the truth.</p>
+<p>Everything runs in your browser via <a href="https://docs.r-wasm.org/webr/latest/">webR</a> — the first load downloads R (about 30 seconds), and a run with a few hundred firms and three replications takes about a minute. Nothing is sent to a server. The settings are written to the page URL, so a link to a run restores it.</p>
+<script>
+// mirror the app's bookmark query in this page's hash, and hand the hash back to the app when it loads
+window.addEventListener('message', function (ev) { if (ev.data && ev.data.tl_bookmark) { history.replaceState(null, '', location.pathname + ev.data.tl_bookmark.replace(/^\?/, '#')); } });
+new MutationObserver(function (muts, obs) {
+  var h = location.hash.replace(/^#/, ''); if (!h) { return; }
+  document.querySelectorAll('iframe').forEach(function (f) {
+    if (f.dataset.tlDone || !f.src) { return; }
+    f.dataset.tlDone = '1';
+    f.src = f.src.split('#')[0].split('?')[0] + '?' + h;
+  });
+}).observe(document.documentElement, { childList: true, subtree: true });
+</script>
+<pre class="shinylive-r" data-engine="r"><code>#| '!! shinylive warning !!': |
+#|   shinylive does not work in self-contained HTML documents.
+#|   Please set `embed-resources: false` in your metadata.
+#| standalone: true
+#| viewerHeight: 1500
+
+## file: app.R
+# Monte Carlo lab for the transelastic estimator.
+# The package's R files are sourced from ./R (copied in by the site build), so the app runs in
+# shinylive (webR) without installing the package.
+library(shiny)
+for (f in sort(list.files("R", pattern = "\\.R$", full.names = TRUE))) source(f, local = FALSE)
+
+fmt &lt;- function(x, d = 4) formatC(x, digits = d, format = "f")
+
+ui &lt;- function(request) {
+  fluidPage(
+    tags$head(tags$script(HTML("Shiny.addCustomMessageHandler('tl_bookmark', function(q) { try { window.parent.postMessage({tl_bookmark: q}, '*'); } catch (e) {} });")),
+              tags$style(HTML("
+      body { font-family: -apple-system, Helvetica, Arial, sans-serif; }
+      .well { background: #f4f7fa; border-color: #d7e0ea; }
+      h4 { color: #1b4f72; margin-top: 4px; }
+      .note { color: #666; font-size: 0.9em; }
+      table.dataTable, .shiny-table { font-size: 0.92em; }
+    "))),
+    titlePanel("transelastic: Monte Carlo lab"),
+    sidebarLayout(
+      sidebarPanel(width = 4,
+        h4("Technology (truth)"),
+        div(class = "note", "First-order coefficients of the translog at the centre (capital takes the remainder; constant returns):"),
+        fluidRow(
+          column(4, numericInput("aL", HTML("&amp;alpha;&lt;sub&gt;L&lt;/sub&gt;"), 0.30, 0.05, 0.8, 0.01)),
+          column(4, numericInput("aE", HTML("&amp;alpha;&lt;sub&gt;E&lt;/sub&gt;"), 0.04, 0.01, 0.4, 0.01)),
+          column(4, numericInput("aM", HTML("&amp;alpha;&lt;sub&gt;M&lt;/sub&gt;"), 0.44, 0.05, 0.8, 0.01))),
+        sliderInput("rho_ces", "CES-equivalent curvature (negative: complements)", -0.8, 0.5, -0.3, 0.05),
+        checkboxInput("ovr", HTML("override &amp;alpha;&lt;sub&gt;LE&lt;/sub&gt;"), TRUE),
+        conditionalPanel("input.ovr", sliderInput("aLE", HTML("&amp;alpha;&lt;sub&gt;LE&lt;/sub&gt;"), -0.05, 0.05, -0.01, 0.005)),
+        h4("Firms and shocks"),
+        sliderInput("mu_sd", "dispersion of log(markup - 1)", 0, 0.8, 0.35, 0.05),
+        sliderInput("phi_omega", HTML("persistence of productivity &amp;phi;"), 0, 0.95, 0.8, 0.05),
+        sliderInput("sd_omega", "s.d. of productivity innovations", 0.02, 0.5, 0.15, 0.01),
+        sliderInput("sd_wE", "dispersion of firms' energy prices (s.d. of logs)", 0, 2, 1, 0.1),
+        h4("Sample and estimator"),
+        sliderInput("N", "firms", 50, 1000, 150, 50),
+        sliderInput("Tn", "years", 4, 12, 7, 1),
+        sliderInput("n_mc", "Monte Carlo replications", 1, 20, 3, 1),
+        checkboxGroupInput("norm", "normalising equations (stacked)", c("E", "M", "L"), c("E", "M", "L"), inline = TRUE),
+        checkboxInput("lasso", "lasso on the curvature (BIC)", FALSE),
+        actionButton("go", "Run", class = "btn-primary"),
+        div(class = "note", style = "margin-top:8px", "Each replication simulates a panel from the technology above, estimates it, and compares the estimates with the truth. A few hundred firms and 3 replications take about a minute in the browser.")
+      ),
+      mainPanel(width = 8,
+        tabsetPanel(
+          tabPanel("Results",
+            br(), uiOutput("status"),
+            h4("Curvature and persistence: truth vs estimates"),
+            tableOutput("tab_par"),
+            h4("Firm-level elasticities (last replication)"),
+            fluidRow(column(6, plotOutput("p_rhoLE", height = 300)), column(6, plotOutput("p_mu", height = 300))),
+            div(class = "note", "Left: estimated against true labour-energy cross-price elasticity, one point per firm-year. Right: estimated against true markup."),
+            h4("Replications"),
+            tableOutput("tab_reps")),
+          tabPanel("The technology",
+            br(), h4("Curvature matrix A (variable inputs), as drawn"),
+            tableOutput("tab_A"),
+            h4("Simulated panel (last replication)"),
+            tableOutput("tab_panel"),
+            div(class = "note", "Revenue shares and elasticities of the simulated firms, before estimation."))
+        )
+      )
+    )
+  )
+}
+
+server &lt;- function(input, output, session) {
+  # URL bookmarking: the app's inputs are written to its query string on every change, so a link
+  # restores the view. Embedded in a page (shinylive iframe) the URL is also sent to the parent page,
+  # which mirrors it in its hash (see the page script in montecarlo.qmd).
+  observe({
+    reactiveValuesToList(input)
+    session$doBookmark()
+  })
+  onBookmarked(function(url) {
+    updateQueryString(url)
+    session$sendCustomMessage("tl_bookmark", sub("^[^?]*", "", url))
+  })
+
+  tech &lt;- reactive({
+    a &lt;- c(L = input$aL, E = input$aE, M = input$aM)
+    aK &lt;- max(0.05, 1 - sum(a))
+    ovr &lt;- if (isTRUE(input$ovr)) list(LE = input$aLE) else NULL
+    translog_tech_ces(c(a, K = aK), rho_ces = input$rho_ces, A_override = ovr)
+  })
+
+  output$tab_A &lt;- renderTable({ A &lt;- tech()$A[1:3, 1:3]; data.frame(input = rownames(A), round(A, 4)) }, digits = 4)
+
+  res &lt;- eventReactive(input$go, {
+    tl &lt;- tech()
+    norm &lt;- if (length(input$norm)) input$norm else "E"
+    years &lt;- 2015 + seq_len(input$Tn) - 1
+    withProgress(message = "Simulating and estimating", value = 0, {
+      mc &lt;- mc_translog(n_mc = input$n_mc, N = input$N, years = years, tl = tl, norm = norm,
+                        lasso = if (isTRUE(input$lasso)) "bic" else "off",
+                        sim_args = list(mu_sd = input$mu_sd, phi_omega = input$phi_omega, sd_omega = input$sd_omega,
+                                        sd_w_fe = c(L = 0.4, E = input$sd_wE, M = 0.4, K = 0.4)),
+                        progress = function(j) incProgress(1 / input$n_mc, detail = sprintf("replication %d of %d", j, input$n_mc)))
+      # keep the last replication's fit for the plots
+      p &lt;- do.call(simulate_translog_panel, c(list(N = input$N, years = years, tl = tl, seed = 100 + input$n_mc),
+                                              list(mu_sd = input$mu_sd, phi_omega = input$phi_omega, sd_omega = input$sd_omega,
+                                                   sd_w_fe = c(L = 0.4, E = input$sd_wE, M = 0.4, K = 0.4))))
+      fit &lt;- tryCatch(translog_gmm(p, norm = norm, lasso = if (isTRUE(input$lasso)) "bic" else "off"), error = function(e) NULL)
+    })
+    list(mc = mc, fit = fit, panel = p)
+  })
+
+  output$status &lt;- renderUI({
+    r &lt;- res(); mc &lt;- r$mc
+    if (is.null(mc$estimates)) return(div(class = "alert alert-danger", "All replications failed - try more firms or years."))
+    div(class = "note", sprintf("%d replications (%d failed); %d firm-years per panel; %s equations; lasso %s.",
+        nrow(mc$estimates), mc$n_failed, round(mean(mc$estimates$n_obs)), paste(if (length(input$norm)) input$norm else "E", collapse = "+"),
+        if (isTRUE(input$lasso)) "on" else "off"))
+  })
+  output$tab_par &lt;- renderTable({
+    s &lt;- res()$mc$summary; req(s)
+    data.frame(parameter = s$parameter, truth = fmt(s$truth), mean = fmt(s$mean), bias = fmt(s$bias), s.d. = fmt(s$sd), RMSE = fmt(s$rmse), check.names = FALSE)
+  })
+  output$tab_reps &lt;- renderTable({
+    e &lt;- res()$mc$estimates; req(e)
+    data.frame(rep = e$rep, a_LL = fmt(e$a_LL), a_LE = fmt(e$a_LE), a_EE = fmt(e$a_EE), a_LM = fmt(e$a_LM), a_EM = fmt(e$a_EM), a_MM = fmt(e$a_MM),
+               phi = fmt(e$phi_w, 3), `cor rho_LE` = fmt(e$cor_rho_LE, 3), `cor mu` = fmt(e$cor_mu, 3), kept = e$n_curv, J = fmt(e$J, 1), check.names = FALSE)
+  })
+  output$p_rhoLE &lt;- renderPlot({
+    f &lt;- res()$fit; req(f)
+    d &lt;- f$data; d &lt;- d[is.finite(d$rho_LE_hat), ]
+    par(mar = c(4, 4, 1, 1))
+    plot(d$rho_LE, d$rho_LE_hat, pch = 16, col = adjustcolor("#1b4f72", 0.4), xlab = "true rho_LE", ylab = "estimated rho_LE")
+    abline(0, 1, col = "#c0392b", lwd = 2)
+  })
+  output$p_mu &lt;- renderPlot({
+    f &lt;- res()$fit; req(f)
+    d &lt;- f$data; d &lt;- d[is.finite(d$mu_over_gamma_hat), ]
+    par(mar = c(4, 4, 1, 1))
+    plot(d$mu, d$mu_over_gamma_hat, pch = 16, col = adjustcolor("#1b4f72", 0.4), xlab = "true markup", ylab = "estimated markup / gamma")
+    abline(0, 1, col = "#c0392b", lwd = 2)
+  })
+  output$tab_panel &lt;- renderTable({
+    p &lt;- res()$panel; req(p)
+    q &lt;- function(x) stats::quantile(x, c(.1, .5, .9))
+    data.frame(variable = c("labour share", "energy share", "materials share", "markup", "rho_LL", "rho_LE"),
+               p10 = fmt(c(q(p$SL)[1], q(p$SE)[1], q(p$SM)[1], q(p$mu)[1], q(p$rho_LL)[1], q(p$rho_LE)[1]), 3),
+               median = fmt(c(q(p$SL)[2], q(p$SE)[2], q(p$SM)[2], q(p$mu)[2], q(p$rho_LL)[2], q(p$rho_LE)[2]), 3),
+               p90 = fmt(c(q(p$SL)[3], q(p$SE)[3], q(p$SM)[3], q(p$mu)[3], q(p$rho_LL)[3], q(p$rho_LE)[3]), 3))
+  })
+}
+
+shinyApp(ui, server, enableBookmarking = "url")
+
+## file: R/estimator.R
+# ---- internal helpers ---------------------------------------------------------------------------
+
+# Moore-Penrose inverse (as MASS::ginv), so that the package depends on base R only
+ginv_ &lt;- function(X, tol = sqrt(.Machine$double.eps)) {
+  s &lt;- svd(X); pos &lt;- s$d &gt; max(tol * s$d[1], 0)
+  if (!any(pos)) return(array(0, dim(X)[2:1]))
+  s$v[, pos, drop = FALSE] %*% ((1 / s$d[pos]) * t(s$u[, pos, drop = FALSE]))
+}
+
+.fac &lt;- c("L", "E", "M", "K")
+.pairs &lt;- t(utils::combn(4, 2))
+.pair_names &lt;- paste0("a_", .fac[.pairs[, 1]], .fac[.pairs[, 2]])
+.par_names_full &lt;- c("a_n", paste0("a_", .fac, .fac), .pair_names)   # 1 + 4 + 6 = 11
+
+# lag within a (sorted) group
+lag_within &lt;- function(x, g, n = 1) {
+  out &lt;- c(rep(NA, n), x[seq_len(length(x) - n)])
+  gl &lt;- c(rep(NA, n), g[seq_len(length(g) - n)])
+  out[is.na(gl) | gl != g] &lt;- NA
+  out
+}
+
+# design matrix for one normaliser: columns a_n, a_zz (4), a_zo (6)
+design_full &lt;- function(X, lhs, n, xbar = rep(0, 4)) {
+  N &lt;- nrow(X); Z &lt;- matrix(0, N, 11, dimnames = list(NULL, .par_names_full))
+  Xc &lt;- sweep(X, 2, xbar)
+  Z[, "a_n"] &lt;- lhs
+  for (z in 1:4) Z[, paste0("a_", .fac[z], .fac[z])] &lt;- 0.5 * X[, z]^2 + (z == n) * lhs * Xc[, z]
+  for (p in seq_len(nrow(.pairs))) {
+    z &lt;- .pairs[p, 1]; o &lt;- .pairs[p, 2]
+    Z[, .pair_names[p]] &lt;- X[, z] * X[, o] + (z == n) * lhs * Xc[, o] + (o == n) * lhs * Xc[, z]
+  }
+  Z
+}
+
+par_names_sys &lt;- function(norm) c(paste0("a_", norm), .par_names_full[-1])
+
+# homogeneity: rows of A sum to zero; free parameters a_n (one per equation) and the six V-block terms
+homog_map &lt;- function(norm) {
+  full &lt;- par_names_sys(norm); free &lt;- c(paste0("a_", norm), "a_LL", "a_LE", "a_LM", "a_EE", "a_EM", "a_MM")
+  H &lt;- matrix(0, length(full), length(free), dimnames = list(full, free))
+  for (f in free) H[f, f] &lt;- 1
+  H["a_LK", c("a_LL", "a_LE", "a_LM")] &lt;- -1
+  H["a_EK", c("a_LE", "a_EE", "a_EM")] &lt;- -1
+  H["a_MK", c("a_LM", "a_EM", "a_MM")] &lt;- -1
+  H["a_KK", ] &lt;- -(H["a_LK", ] + H["a_EK", ] + H["a_MK", ])
+  H
+}
+
+A_from_theta &lt;- function(theta) {
+  A &lt;- matrix(0, 4, 4, dimnames = list(.fac, .fac))
+  for (z in 1:4) A[z, z] &lt;- theta[paste0("a_", .fac[z], .fac[z])]
+  for (p in seq_len(nrow(.pairs))) A[.pairs[p, 1], .pairs[p, 2]] &lt;- A[.pairs[p, 2], .pairs[p, 1]] &lt;- theta[.pair_names[p]]
+  A
+}
+
+# firm-level elasticity matrix from shares and alpha/mu
+rho_from_shares &lt;- function(S, AoverMu) {
+  Phi &lt;- outer(1:3, 1:3, function(z, o) S[o]) + AoverMu / S - diag(3)
+  tryCatch(solve(Phi), error = function(e) matrix(NA_real_, 3, 3))
+}
+
+# ---- the estimator ------------------------------------------------------------------------------
+
+#' Translog GMM with first-order conditions substituted in
+#'
+#' Estimates the curvature of a homogeneous translog revenue function and the persistence of
+#' productivity from a firm panel, without estimating output elasticities or a markup: the
+#' first-order conditions for the variable inputs replace the first-order coefficients by observed
+#' revenue shares and, applied once more, remove the firm-specific markup. What remains is a
+#' regression of log capital on observed transformations of revenue, shares and log inputs,
+#' \deqn{\Gamma^n_{it}\Big(\tfrac{\alpha_n}{\gamma}+\sum_o\tfrac{\alpha_{no}}{\gamma}x_{o,it}\Big)
+#'   = k_{it} - \tfrac12\sum_z\tfrac{\alpha_{zz}}{\gamma}x_{z,it}^2 - \sum_{z&lt;o}\tfrac{\alpha_{zo}}{\gamma}x_{z,it}x_{o,it} + \tfrac{\omega_{it}}{\gamma},}
+#' with \eqn{\Gamma^n_{it} = [r_{it} - \sum_{z\in V} S_{z,it}(x_{z,it}-k_{it})]/S_{n,it}} for a
+#' normalising variable input \eqn{n}. Productivity is AR(1), \eqn{\omega_{it}=\varphi\omega_{it-1}+\xi_{it}},
+#' and after quasi-differencing the lagged right-hand-side variables and pre-determined capital are
+#' the instruments. The parameters are linear for given \eqn{\varphi}, which is found by a
+#' one-dimensional search; two-step GMM with standard errors clustered by firm. Each normaliser in
+#' \code{norm} gives one equation; several are stacked into one system sharing the curvature.
+#' Optionally a lasso-type penalty (Caner 2009) on the six curvature terms, with the penalty chosen
+#' by a GMM-BIC (Andrews and Lu 2001), decides which terms the data support; the rest are refit by
+#' plain GMM (post-lasso).
+#'
+#' Afterwards the same first-order conditions give each firm-year's markup over marginal cost
+#' (up to returns to scale), \eqn{\mu_{it}/\gamma = (\partial q/\partial x_n)/(\gamma S_{n,it})}, and
+#' the firm-year's matrix of own- and cross-price elasticities of the variable inputs,
+#' \eqn{\rho_{it} = \Phi_{it}^{-1}} with \eqn{\Phi_{zo} = S_o + \alpha_{zo}/(\mu S_z) - 1[z=o]}; \eqn{\gamma}
+#' cancels in \eqn{\alpha_{zo}/\mu}, so the elasticities do not depend on returns to scale.
+#'
+#' @param df a data frame with one row per firm-year and columns \code{id}, \code{year}, log revenue
+#'   \code{r}, log inputs \code{l, e, m, k} (labour, energy, materials, capital) and the wage, energy
+#'   and materials bills \code{le, ee, me} in the same money units as revenue.
+#' @param norm normalising input(s): any of \code{"L", "E", "M"}; several are stacked.
+#' @param homog impose homogeneity (rows of the curvature matrix sum to zero).
+#' @param year_fe year dummies in each equation.
+#' @param phi_range search range for the persistence of productivity; the upper bound stays below 1,
+#'   where a degenerate solution (all curvature zero) fits exactly when capital is smooth within firms.
+#' @param max_gap longest gap, in years, between a firm-year and its previous observation (rows with a
+#'   gap of \code{s} years use \eqn{\varphi^s}).
+#' @param share_lambda fraction (in logs) of a firm's permanent difference in its input shares that is
+#'   read as technology rather than markup: \eqn{\Gamma^n} and the markup are multiplied by the firm's
+#'   mean share to the power \code{share_lambda}. 0 is one technology per sector.
+#' @param share_weights weight each firm's rows by its mean share of the normaliser relative to the
+#'   median (a firm constant, so the moment conditions are unchanged).
+#' @param lasso \code{"off"}, \code{"bic"}, or a numeric penalty.
+#' @param concave_min with the lasso: a candidate is admissible only if \eqn{\rho_{LL}&lt;0} for at least
+#'   this share of firm-years and the employment-weighted \eqn{\rho_{LE}} is negative; 0 switches the
+#'   check off.
+#' @param gmm_iter further weight-matrix updates after the two-step estimate.
+#' @param id,time column names of the firm and year identifiers.
+#' @return An object of class \code{translog_fit}: \code{theta} (the full parameter vector, divided by
+#'   \eqn{\gamma}), \code{A} (the curvature matrix), \code{coef} and \code{se} (free parameters incl.
+#'   \code{phi_w}), \code{phi_w}, \code{J} (Hansen statistic), \code{n_obs}, \code{n_firms}, \code{n_inst},
+#'   \code{data} (the estimation sample with firm-level \code{mu_over_gamma_hat} and
+#'   \code{rho_*_hat}), and the settings.
+#' @references
+#' Caner, M. (2009). Lasso-type GMM estimator. \emph{Econometric Theory} 25, 270-290.
+#' Andrews, D.W.K. and Lu, B. (2001). Consistent model and moment selection procedures for GMM
+#' estimation. \emph{Journal of Econometrics} 101, 123-164.
+#' @examples
+#' tl &lt;- translog_tech_ces(rho_ces = -0.3, A_override = list(LE = -0.01))
+#' p &lt;- simulate_translog_panel(N = 150, years = 2015:2021, tl = tl, seed = 2)
+#' fit &lt;- translog_gmm(p, norm = c("E", "M", "L"))
+#' fit
+#' round(fit$A, 4); round(attr(p, "tl")$A, 4)
+#' @export
+translog_gmm &lt;- function(df, norm = "E", homog = TRUE, year_fe = TRUE, phi_range = c(-0.5, 0.95),
+                         max_gap = 1, share_lambda = 0, share_weights = FALSE, lasso = "off",
+                         concave_min = 0.667, gmm_iter = 0, id = "id", time = "year") {
+  stopifnot(all(norm %in% c("L", "E", "M")))
+  need &lt;- c(id, time, "r", "l", "e", "m", "k", "le", "ee", "me")
+  miss &lt;- setdiff(need, names(df)); if (length(miss)) stop("missing columns: ", paste(miss, collapse = ", "))
+  n_idx &lt;- match(norm, .fac); nE &lt;- length(norm)
+  d &lt;- as.data.frame(df)
+  d$id &lt;- d[[id]]; d$time &lt;- d[[time]]
+  d &lt;- d[order(d$id, d$time), ]
+  # centre every log at the sample mean (the estimator is then invariant to units; see the paper)
+  xbar &lt;- colMeans(d[, c("l", "e", "m", "k", "r")])
+  R &lt;- exp(d$r)
+  d$l &lt;- d$l - xbar[1]; d$e &lt;- d$e - xbar[2]; d$m &lt;- d$m - xbar[3]; d$k &lt;- d$k - xbar[4]; d$r &lt;- d$r - xbar[5]
+  d$SL &lt;- d$le / R; d$SE &lt;- d$ee / R; d$SM &lt;- d$me / R
+  d$LHS &lt;- d$r - d$SL * (d$l - d$k) - d$SE * (d$e - d$k) - d$SM * (d$m - d$k)
+  fm &lt;- share_lambda
+  for (s in c("SL", "SE", "SM")) d[[paste0("fm", s)]] &lt;- stats::ave(d[[s]], d$id)
+  d$lhsL &lt;- d$LHS / d$SL * d$fmSL^fm; d$lhsE &lt;- d$LHS / d$SE * d$fmSE^fm; d$lhsM &lt;- d$LHS / d$SM * d$fmSM^fm
+  for (v in c("lhsL", "lhsE", "lhsM", "l", "e", "m", "k")) d[[paste0("L1", v)]] &lt;- lag_within(d[[v]], d$id)
+  d$gap &lt;- d$time - lag_within(d$time, d$id)
+  d &lt;- d[!is.na(d$L1lhsM) &amp; d$gap &gt;= 1 &amp; d$gap &lt;= max_gap, ]
+  if (nrow(d) &lt; 30) stop("too few usable firm-years (", nrow(d), ")")
+  X &lt;- as.matrix(d[, c("l", "e", "m", "k")]); LX &lt;- as.matrix(d[, c("L1l", "L1e", "L1m", "L1k")])
+  N &lt;- nrow(d); cl &lt;- d$id
+  yk &lt;- X[, 4]; Lyk &lt;- LX[, 4]
+  Dn &lt;- if (year_fe &amp;&amp; length(unique(d$time)) &gt; 1) stats::model.matrix(~ factor(d$time)) else matrix(1, N, 1)
+  LXc &lt;- LX; kc &lt;- yk
+  # instruments: year dummies, lagged lhs (filled per equation), lagged inputs, capital and its products, squares, cross-products
+  Wn &lt;- cbind(Dn, NA, LXc, kc, kc * LXc[, 1:3], kc^2, LXc[, 1:3]^2, LXc[, 1] * LXc[, 2], LXc[, 1] * LXc[, 3],
+              LXc[, 2] * LXc[, 3], LXc[, 4]^2, LXc[, 4] * LXc[, 1:3]); i_lhs &lt;- ncol(Dn) + 1
+  Zs &lt;- LZs &lt;- Ds &lt;- Ws &lt;- list(); nZ &lt;- length(par_names_sys(norm))
+  put &lt;- function(Zf, j) { Z &lt;- matrix(0, N, nZ, dimnames = list(NULL, par_names_sys(norm))); Z[, paste0("a_", norm[j])] &lt;- Zf[, "a_n"]; Z[, .par_names_full[-1]] &lt;- Zf[, -1]; Z }
+  for (j in seq_len(nE)) {
+    lhs &lt;- d[[paste0("lhs", norm[j])]]; L1lhs &lt;- d[[paste0("L1lhs", norm[j])]]
+    Zs[[j]] &lt;- put(design_full(X, lhs, n_idx[j]), j); LZs[[j]] &lt;- put(design_full(LX, L1lhs, n_idx[j]), j)
+    Dj &lt;- matrix(0, N, nE * ncol(Dn)); Dj[, (j - 1) * ncol(Dn) + seq_len(ncol(Dn))] &lt;- Dn; Ds[[j]] &lt;- Dj
+    Wj &lt;- Wn; Wj[, i_lhs] &lt;- L1lhs
+    Wb &lt;- matrix(0, N, nE * ncol(Wn)); Wb[, (j - 1) * ncol(Wn) + seq_len(ncol(Wn))] &lt;- Wj; Ws[[j]] &lt;- Wb
+  }
+  Z &lt;- do.call(rbind, Zs); LZ &lt;- do.call(rbind, LZs); D &lt;- do.call(rbind, Ds); W &lt;- do.call(rbind, Ws)
+  w_sd &lt;- apply(W, 2, stats::sd); w_sd[!is.finite(w_sd) | w_sd == 0] &lt;- 1; W &lt;- sweep(W, 2, w_sd, "/")
+  qrW &lt;- qr(W); if (qrW$rank &lt; ncol(W)) W &lt;- W[, sort(qrW$pivot[seq_len(qrW$rank)]), drop = FALSE]
+  yks &lt;- rep(yk, nE); Lyks &lt;- rep(Lyk, nE); cls &lt;- rep(cl, nE); gaps &lt;- rep(d$gap, nE)
+  if (homog) { H &lt;- homog_map(norm); Z &lt;- Z %*% H; LZ &lt;- LZ %*% H }
+  if (share_weights) {
+    ws &lt;- unlist(lapply(seq_len(nE), function(j) { s &lt;- d[[paste0("fmS", norm[j])]]; s / stats::median(s) }))
+    Z &lt;- Z * ws; LZ &lt;- LZ * ws; D &lt;- D * ws; yks &lt;- yks * ws; Lyks &lt;- Lyks * ws
+  }
+  nb &lt;- ncol(Z); keep &lt;- seq_len(nb)
+  inv &lt;- function(S) tryCatch(solve(S), error = function(e) ginv_(S))
+  fit_lin &lt;- function(phi, Om, keep = seq_len(nb)) {
+    ph &lt;- phi^gaps
+    Xr &lt;- cbind(Z[, keep, drop = FALSE] - ph * LZ[, keep, drop = FALSE], D)
+    yr &lt;- yks - ph * Lyks
+    A &lt;- t(Xr) %*% W
+    M &lt;- A %*% Om %*% t(A); v &lt;- A %*% Om %*% (t(W) %*% yr)
+    b &lt;- tryCatch(solve(M, v), error = function(e) ginv_(M) %*% v)
+    u &lt;- drop(Xr %*% b - yr)
+    list(b = drop(b), u = u, Xr = Xr, J = drop(t(t(W) %*% u) %*% Om %*% (t(W) %*% u)) / N)
+  }
+  S_cluster &lt;- function(u) { g &lt;- rowsum(W * u, cls); crossprod(g) / N }
+  Om1 &lt;- inv(crossprod(W) / N)
+  two_step &lt;- function(keep) {
+    phi1 &lt;- stats::optimize(function(r) fit_lin(r, Om1, keep)$J, phi_range)$minimum
+    Om2 &lt;- inv(S_cluster(fit_lin(phi1, Om1, keep)$u))
+    phi2 &lt;- stats::optimize(function(r) fit_lin(r, Om2, keep)$J, phi_range)$minimum
+    f &lt;- c(fit_lin(phi2, Om2, keep), list(phi = phi2, Om = Om2, keep = keep))
+    if (gmm_iter &gt; 0) for (it in seq_len(gmm_iter)) {
+      Om_i &lt;- inv(S_cluster(f$u))
+      phi_i &lt;- stats::optimize(function(r) fit_lin(r, Om_i, keep)$J, phi_range)$minimum
+      f_i &lt;- c(fit_lin(phi_i, Om_i, keep), list(phi = phi_i, Om = Om_i, keep = keep))
+      done &lt;- max(abs(c(f_i$b - f$b, f_i$phi - f$phi))) &lt; 1e-6
+      f &lt;- f_i
+      if (done) break
+    }
+    f
+  }
+  f2 &lt;- two_step(keep)
+  lasso_lambda &lt;- NA_real_
+  pen &lt;- grepl("^a_[LEMK][LEMK]$", colnames(Z))
+  if (!identical(lasso, "off") &amp;&amp; !is.null(lasso)) {
+    penv &lt;- c(pen, rep(FALSE, ncol(D)))
+    Xs &lt;- f2$Xr
+    sc &lt;- apply(Xs[, which(pen), drop = FALSE], 2, stats::sd)
+    Xs[, which(pen)] &lt;- sweep(Xs[, which(pen), drop = FALSE], 2, sc, "/")
+    yr &lt;- yks - f2$phi^gaps * Lyks
+    A &lt;- t(Xs) %*% W %*% f2$Om
+    M &lt;- A %*% t(W) %*% Xs / N
+    cc &lt;- drop(A %*% (t(W) %*% yr)) / N
+    cd_lasso &lt;- function(lam, b) {
+      for (it in 1:500) {
+        b0 &lt;- b
+        for (j in seq_along(b)) {
+          u &lt;- cc[j] - sum(M[j, -j] * b[-j])
+          b[j] &lt;- if (penv[j]) sign(u) * max(abs(u) - lam / 2, 0) / M[j, j] else u / M[j, j]
+        }
+        if (max(abs(b - b0)) &lt; 1e-9) break
+      }
+      b
+    }
+    b_un &lt;- cd_lasso(0, rep(0, length(cc)))
+    lam_max &lt;- 2 * max(abs(cc[penv] - drop(M[penv, , drop = FALSE] %*% b_un) + diag(M)[penv] * b_un[penv]))
+    grid &lt;- if (identical(lasso, "bic")) lam_max * 10^seq(0, -3, length.out = 31) else as.numeric(lasso)
+    sel &lt;- lapply(grid, function(lam) { b &lt;- cd_lasso(lam, b_un); which(!pen | abs(b[seq_len(nb)]) &gt; 1e-8) })
+    if (identical(lasso, "bic")) {
+      cands &lt;- unique(c(unique(sel), list(which(!pen))))
+      n_f &lt;- length(unique(cl))
+      Sm &lt;- as.matrix(d[, c("SL", "SE", "SM")]); Sn &lt;- d[[paste0("S", norm[1])]]
+      concave_share &lt;- function(b_k, k) {
+        bf &lt;- rep(0, nb); bf[k] &lt;- b_k[seq_along(k)]
+        th &lt;- if (homog) drop(homog_map(norm) %*% bf) else bf
+        names(th) &lt;- par_names_sys(norm)
+        A4 &lt;- A_from_theta(th)
+        g &lt;- (th[paste0("a_", norm[1])] + drop(X %*% A4[n_idx[1], ])) * d[[paste0("fmS", norm[1])]]^fm
+        rr &lt;- t(sapply(seq_len(N), function(i) {
+          if (!is.finite(g[i]) || g[i] &lt;= 0) return(c(NA, NA))
+          rh &lt;- rho_from_shares(Sm[i, ], A4[1:3, 1:3] * Sn[i] / g[i])
+          c(rh[1, 1], rh[1, 2])
+        }))
+        wL &lt;- exp(X[, 1] + xbar[1])
+        if (sum(wL * rr[, 2], na.rm = TRUE) &gt;= 0) return(0)
+        mean(is.finite(rr[, 1]) &amp; rr[, 1] &lt; 0)
+      }
+      ok &lt;- logical(length(cands)); bic &lt;- rep(Inf, length(cands))
+      for (i in seq_along(cands)) {
+        k &lt;- cands[[i]]
+        phi_k &lt;- stats::optimize(function(r) fit_lin(r, f2$Om, k)$J, phi_range)$minimum
+        fk &lt;- fit_lin(phi_k, f2$Om, k)
+        ok[i] &lt;- concave_min &lt;= 0 || concave_share(fk$b, k) &gt;= concave_min
+        bic[i] &lt;- fk$J + sum(pen[k]) * log(n_f)
+      }
+      if (any(ok)) bic[!ok] &lt;- Inf
+      f_new &lt;- NULL
+      for (i in order(bic)) {
+        if (!is.finite(bic[i])) break
+        k &lt;- cands[[i]]
+        fk &lt;- if (length(k) &lt; nb) two_step(k) else f2
+        if (concave_min &lt;= 0 || concave_share(fk$b, k) &gt;= concave_min || sum(pen[k]) == 0) { f_new &lt;- fk; keep &lt;- k; break }
+      }
+      if (is.null(f_new)) { keep &lt;- which(!pen); f_new &lt;- two_step(keep) }
+      f2 &lt;- f_new
+      lasso_lambda &lt;- grid[match(list(keep), sel)]
+    } else {
+      keep &lt;- sel[[1]]; lasso_lambda &lt;- grid
+      if (length(keep) &lt; nb) f2 &lt;- two_step(keep)
+    }
+  }
+  phi2 &lt;- f2$phi; Om2 &lt;- f2$Om; keep &lt;- f2$keep
+  nk &lt;- length(keep)
+  u_lag &lt;- drop(LZ[, keep, drop = FALSE] %*% f2$b[1:nk] - Lyks) * gaps * phi2^(gaps - 1)
+  G &lt;- t(W) %*% cbind(f2$Xr, -u_lag) / N
+  V &lt;- inv(t(G) %*% Om2 %*% G) / N
+  sv &lt;- sqrt(pmax(diag(V), 0))
+  b_full &lt;- rep(0, nb); b_full[keep] &lt;- f2$b[1:nk]
+  se_b &lt;- rep(NA_real_, nb); se_b[keep] &lt;- sv[1:nk]
+  psi &lt;- c(b_full, f2$b[-(1:nk)], phi_w = phi2)
+  se &lt;- c(se_b, sv[-(1:nk)])
+  names(psi) &lt;- c(colnames(Z), paste0("D", seq_len(ncol(D))), "phi_w"); names(se) &lt;- names(psi)
+  theta_full &lt;- if (homog) drop(homog_map(norm) %*% b_full) else b_full
+  names(theta_full) &lt;- par_names_sys(norm)
+  A_hat &lt;- A_from_theta(theta_full)
+  # firm-level markups and elasticities on the estimation sample
+  for (j in seq_len(nE)) {
+    g_j &lt;- theta_full[paste0("a_", norm[j])] + drop(X %*% A_hat[n_idx[j], ])
+    d[[paste0("mu_over_gamma_hat_", norm[j])]] &lt;- g_j / d[[paste0("S", norm[j])]] * d[[paste0("fmS", norm[j])]]^fm
+  }
+  d$mu_over_gamma_hat &lt;- d[[paste0("mu_over_gamma_hat_", norm[1])]]
+  g_hat &lt;- d$mu_over_gamma_hat * d[[paste0("S", norm[1])]]; Sn &lt;- d[[paste0("S", norm[1])]]
+  rho_hat &lt;- t(sapply(seq_len(N), function(i) {
+    rh &lt;- rho_from_shares(c(d$SL[i], d$SE[i], d$SM[i]), A_hat[1:3, 1:3] * Sn[i] / g_hat[i])
+    c(rho_LL_hat = rh[1, 1], rho_LE_hat = rh[1, 2], rho_LM_hat = rh[1, 3], rho_EE_hat = rh[2, 2], rho_ME_hat = rh[3, 2])
+  }))
+  d &lt;- cbind(d, rho_hat)
+  d$l &lt;- d$l + xbar[1]; d$e &lt;- d$e + xbar[2]; d$m &lt;- d$m + xbar[3]; d$k &lt;- d$k + xbar[4]; d$r &lt;- d$r + xbar[5]
+  drop_cols &lt;- c("LHS", grep("^(L1|fm|lhs)", names(d), value = TRUE), "gap")
+  d &lt;- d[, setdiff(names(d), drop_cols)]
+  structure(list(theta = theta_full, A = A_hat, coef = psi, se = se, phi_w = phi2, J = f2$J, n_obs = N,
+                 n_firms = length(unique(cl)), n_inst = ncol(W), n_eq = nE, norm = norm, homog = homog,
+                 xbar = xbar, share_lambda = share_lambda, share_weights = share_weights,
+                 lasso = lasso, lasso_lambda = lasso_lambda,
+                 n_curv = sum(pen[keep]), data = d, call = match.call()),
+            class = "translog_fit")
+}
+
+#' @export
+print.translog_fit &lt;- function(x, digits = 4, ...) {
+  cat("Translog GMM with first-order conditions substituted in\n")
+  cat(sprintf("  equations: %s   firm-years: %d   firms: %d   instruments: %d   Hansen J: %.2f\n",
+              paste(x$norm, collapse = "+"), x$n_obs, x$n_firms, x$n_inst, x$J))
+  cat(sprintf("  productivity persistence phi: %.3f\n", x$phi_w))
+  if (!identical(x$lasso, "off")) cat(sprintf("  lasso: %d of 6 curvature terms kept\n", x$n_curv))
+  cat("\nCurvature (alpha_zo / gamma), variable inputs:\n")
+  print(round(x$A[1:3, 1:3], digits))
+  cat("\nFirm-level medians: mu/gamma =", round(stats::median(x$data$mu_over_gamma_hat, na.rm = TRUE), 3),
+      "  rho_LL =", round(stats::median(x$data$rho_LL_hat, na.rm = TRUE), 3),
+      "  rho_LE =", round(stats::median(x$data$rho_LE_hat, na.rm = TRUE), 4), "\n")
+  invisible(x)
+}
+
+#' Coefficient table of a translog fit
+#'
+#' @param fit a \code{translog_fit}.
+#' @return A data frame with the free parameters, standard errors and t-ratios.
+#' @export
+coef_table &lt;- function(fit) {
+  nm &lt;- names(fit$coef); keep &lt;- !grepl("^D[0-9]+$", nm)
+  data.frame(parameter = nm[keep], estimate = unname(fit$coef[keep]), se = unname(fit$se[keep]),
+             t = unname(fit$coef[keep] / fit$se[keep]), row.names = NULL)
+}
+
+#' Markups and elasticities for any firm-year
+#'
+#' Applies the estimated parameters to new firm-years of the same sector: only the shares and the log
+#' inputs are needed, so years without a usable lag get their elasticities too.
+#' @param fit a \code{translog_fit}.
+#' @param df a data frame with the columns used in \code{\link{translog_gmm}}.
+#' @param id column name of the firm identifier.
+#' @return \code{df} with \code{mu_over_gamma_hat} and \code{rho_*_hat} added.
+#' @export
+predict_firm &lt;- function(fit, df, id = "id") {
+  d &lt;- as.data.frame(df)
+  R &lt;- exp(d$r); d$SL &lt;- d$le / R; d$SE &lt;- d$ee / R; d$SM &lt;- d$me / R
+  fm &lt;- fit$share_lambda
+  for (s in c("SL", "SE", "SM")) d[[paste0("fm", s)]] &lt;- stats::ave(d[[s]], d[[id]])
+  X &lt;- as.matrix(d[, c("l", "e", "m", "k")]); Xc &lt;- sweep(X, 2, fit$xbar[1:4])
+  n &lt;- fit$norm[1]
+  g &lt;- fit$theta[paste0("a_", n)] + drop(Xc %*% fit$A[match(n, .fac), ])
+  d$mu_over_gamma_hat &lt;- g / d[[paste0("S", n)]] * d[[paste0("fmS", n)]]^fm
+  Sn &lt;- d[[paste0("S", n)]]; g_hat &lt;- d$mu_over_gamma_hat * Sn
+  rho &lt;- t(sapply(seq_len(nrow(d)), function(i) {
+    rh &lt;- rho_from_shares(c(d$SL[i], d$SE[i], d$SM[i]), fit$A[1:3, 1:3] * Sn[i] / g_hat[i])
+    c(rho_LL_hat = rh[1, 1], rho_LE_hat = rh[1, 2], rho_LM_hat = rh[1, 3], rho_EE_hat = rh[2, 2], rho_ME_hat = rh[3, 2])
+  }))
+  d &lt;- cbind(d, rho)
+  d[, setdiff(names(d), grep("^fm", names(d), value = TRUE))]
+}
+
+## file: R/mc.R
+#' Monte Carlo check of the estimator on simulated panels
+#'
+#' Simulates \code{n_mc} panels from a known technology, estimates each with
+#' \code{\link{translog_gmm}} and compares the estimates with the truth: the six curvature terms,
+#' the persistence of productivity, and the firm-level labour-energy and own-price elasticities
+#' (compared firm-year by firm-year with the true ones from the solver).
+#'
+#' @param n_mc number of replications.
+#' @param N firms per panel.
+#' @param years years of the panel.
+#' @param tl the technology.
+#' @param norm,lasso,... passed to \code{\link{translog_gmm}}.
+#' @param sim_args a list of further arguments for \code{\link{simulate_translog_panel}}.
+#' @param seed0 the seed of the first replication (replication \code{j} uses \code{seed0 + j}).
+#' @param progress a function called with the replication number (e.g. for a progress bar).
+#' @return A list with \code{estimates} (one row per replication: the six curvature terms,
+#'   \code{phi_w}, mean estimated and true \eqn{\rho_{LE}} and \eqn{\rho_{LL}}, the correlation of
+#'   the firm-level estimates with the truth, and the markup correlation), \code{truth}, and
+#'   \code{summary} (bias, s.d. and RMSE of each parameter).
+#' @examples
+#' \donttest{
+#' tl &lt;- translog_tech_ces(rho_ces = -0.3, A_override = list(LE = -0.01))
+#' mc &lt;- mc_translog(n_mc = 3, N = 150, years = 2015:2021, tl = tl)
+#' mc$summary
+#' }
+#' @export
+mc_translog &lt;- function(n_mc = 10, N = 300, years = 2015:2022, tl = translog_tech_ces(), norm = c("E", "M", "L"),
+                        lasso = "off", sim_args = list(), seed0 = 100, progress = NULL, ...) {
+  curv &lt;- c("a_LL", "a_LE", "a_EE", "a_LM", "a_EM", "a_MM")
+  truth &lt;- c(a_LL = tl$A[1, 1], a_LE = tl$A[1, 2], a_EE = tl$A[2, 2], a_LM = tl$A[1, 3], a_EM = tl$A[2, 3], a_MM = tl$A[3, 3],
+             phi_w = if (is.null(sim_args$phi_omega)) 0.8 else sim_args$phi_omega)
+  rows &lt;- vector("list", n_mc)
+  for (j in seq_len(n_mc)) {
+    if (!is.null(progress)) progress(j)
+    p &lt;- do.call(simulate_translog_panel, c(list(N = N, years = years, tl = tl, seed = seed0 + j), sim_args))
+    fit &lt;- tryCatch(translog_gmm(p, norm = norm, lasso = lasso, ...), error = function(e) NULL)
+    if (is.null(fit)) { rows[[j]] &lt;- data.frame(rep = j, failed = TRUE); next }
+    d &lt;- fit$data
+    rows[[j]] &lt;- data.frame(rep = j, failed = FALSE,
+      as.list(fit$theta[curv]), phi_w = fit$phi_w, n_curv = fit$n_curv,
+      rho_LE_hat = mean(d$rho_LE_hat, na.rm = TRUE), rho_LE_true = mean(d$rho_LE),
+      rho_LL_hat = mean(d$rho_LL_hat, na.rm = TRUE), rho_LL_true = mean(d$rho_LL),
+      cor_rho_LE = suppressWarnings(stats::cor(d$rho_LE_hat, d$rho_LE, use = "complete.obs")),
+      cor_rho_LL = suppressWarnings(stats::cor(d$rho_LL_hat, d$rho_LL, use = "complete.obs")),
+      cor_mu = suppressWarnings(stats::cor(d$mu_over_gamma_hat, d$mu, use = "complete.obs")),
+      n_obs = fit$n_obs, J = fit$J)
+  }
+  est &lt;- do.call(rbind, lapply(rows, function(r) { if (isTRUE(r$failed)) NULL else r }))
+  summ &lt;- NULL
+  if (!is.null(est) &amp;&amp; nrow(est)) {
+    pars &lt;- c(curv, "phi_w")
+    summ &lt;- data.frame(parameter = pars, truth = unname(truth[pars]),
+                       mean = sapply(pars, function(p) mean(est[[p]])),
+                       bias = sapply(pars, function(p) mean(est[[p]]) - truth[[p]]),
+                       sd = sapply(pars, function(p) stats::sd(est[[p]])),
+                       rmse = sapply(pars, function(p) sqrt(mean((est[[p]] - truth[[p]])^2))), row.names = NULL)
+    summ &lt;- rbind(summ, data.frame(parameter = c("mean rho_LE", "mean rho_LL"),
+                                   truth = c(mean(est$rho_LE_true), mean(est$rho_LL_true)),
+                                   mean = c(mean(est$rho_LE_hat), mean(est$rho_LL_hat)),
+                                   bias = c(mean(est$rho_LE_hat - est$rho_LE_true), mean(est$rho_LL_hat - est$rho_LL_true)),
+                                   sd = c(stats::sd(est$rho_LE_hat), stats::sd(est$rho_LL_hat)),
+                                   rmse = c(sqrt(mean((est$rho_LE_hat - est$rho_LE_true)^2)), sqrt(mean((est$rho_LL_hat - est$rho_LL_true)^2)))))
+  }
+  list(estimates = est, truth = truth, summary = summ, n_failed = sum(sapply(rows, function(r) isTRUE(r$failed))))
+}
+
+## file: R/simulate.R
+#' Simulate a firm panel from a translog technology
+#'
+#' Firms differ in their markup \eqn{\mu_i}, productivity \eqn{\omega_{it}} (an AR(1)), and input
+#' prices (an aggregate path, a firm component and an idiosyncratic AR(1)). Capital is chosen one
+#' period ahead: \eqn{k_{it}} is the long-run optimum at last year's state (time to build), so that it
+#' is predetermined; the variable inputs are then chosen given \eqn{k_{it}} and this year's state.
+#' Revenue shares therefore satisfy the share identity \eqn{S_z = (\partial q/\partial x_z)/\mu_i}
+#' exactly, and the firm-level price elasticities are known, which is what makes the panel useful for
+#' checking the estimator.
+#'
+#' @param N number of firms.
+#' @param years the years of the panel.
+#' @param tl a technology from \code{\link{translog_tech}} or \code{\link{translog_tech_ces}}; it is
+#'   centred with \code{\link{center_tech}} if its centre is zero.
+#' @param mu_mean,mu_sd,mu_range markups are \eqn{1 + \exp(N(\mu_{mean}, \mu_{sd}))}, clipped to
+#'   \code{mu_range}.
+#' @param phi_omega,sd_omega persistence and innovation s.d. of log productivity.
+#' @param w_bar aggregate log input prices (L, E, M, K).
+#' @param sd_w_fe s.d. of the firm-specific relative price levels.
+#' @param phi_w,sd_w persistence and innovation s.d. of the idiosyncratic price components.
+#' @param e_shock a named vector of common log energy-price jumps by year, e.g. \code{c("2022" = 1)}.
+#' @param sd_r_target s.d. of target log revenue across firms (firm size).
+#' @param kappa speed of capital adjustment (1 = capital is last year's long-run optimum).
+#' @param seed random seed.
+#' @return A data frame with one row per firm-year: \code{id}, \code{year}, the true \code{mu} and
+#'   \code{omega}, log inputs \code{l, e, m, k}, log revenue \code{r}, log prices \code{wl, we, wm, wk},
+#'   the wage, energy and materials bills \code{le, ee, me}, revenue shares \code{SL, SE, SM} and the
+#'   true elasticities \code{rho_LL, rho_LE, rho_LM, rho_EE, rho_ME}. The technology is attached as
+#'   \code{attr(, "tl")}.
+#' @examples
+#' tl &lt;- translog_tech_ces(rho_ces = -0.3)
+#' p &lt;- simulate_translog_panel(N = 50, years = 2015:2020, tl = tl)
+#' head(p)
+#' @export
+simulate_translog_panel &lt;- function(N = 400, years = 2015:2023, tl = translog_tech_ces(),
+                                    mu_mean = log(0.35), mu_sd = 0.35, mu_range = c(1.12, 2.0),
+                                    phi_omega = 0.8, sd_omega = 0.15,
+                                    w_bar = c(L = 0, E = 0, M = 0, K = log(0.12)),
+                                    sd_w_fe = c(L = 0.4, E = 1.0, M = 0.4, K = 0.4),
+                                    phi_w = 0.6, sd_w = c(L = 0.08, E = 0.20, M = 0.08, K = 0.05),
+                                    e_shock = NULL, sd_r_target = 1, kappa = 1, seed = 1) {
+  if (!is.null(seed)) set.seed(seed)
+  if (all(tl$center == 0)) tl &lt;- center_tech(tl, w_bar = w_bar)
+  Tn &lt;- length(years)
+  mu_i &lt;- pmin(pmax(1 + exp(stats::rnorm(N, mu_mean, mu_sd)), mu_range[1]), mu_range[2])
+  w_fe &lt;- sapply(sd_w_fe, function(s) stats::rnorm(N, 0, s))
+  al &lt;- tl$alpha; r_target &lt;- stats::rnorm(N, 0, sd_r_target)
+  base &lt;- sapply(mu_i, function(m) sum((al / m) * (log(al) - log(m) - w_bar - tl$center)))
+  delta &lt;- -(r_target * (1 - tl$gamma / mu_i) - base) * mu_i / tl$gamma
+  w_fe &lt;- w_fe + delta
+  om &lt;- matrix(NA_real_, N, Tn); w &lt;- array(NA_real_, c(N, Tn, 4))
+  om[, 1] &lt;- stats::rnorm(N, 0, sd_omega / sqrt(1 - phi_omega^2))
+  w[, 1, ] &lt;- w_fe + sapply(sd_w, function(s) stats::rnorm(N, 0, s / sqrt(1 - phi_w^2)))
+  for (t in seq_len(Tn)[-1]) {
+    om[, t] &lt;- phi_omega * om[, t - 1] + stats::rnorm(N, 0, sd_omega)
+    w[, t, ] &lt;- (1 - phi_w) * w_fe + phi_w * w[, t - 1, ] + sapply(sd_w, function(s) stats::rnorm(N, 0, s))
+  }
+  for (t in seq_along(years)) {
+    w[, t, ] &lt;- sweep(w[, t, , drop = FALSE], 3, w_bar, "+")[, 1, ]
+    ys &lt;- as.character(years[t])
+    if (!is.null(e_shock) &amp;&amp; ys %in% names(e_shock)) w[, t, 2] &lt;- w[, t, 2] + e_shock[[ys]]
+  }
+  rows &lt;- vector("list", N * Tn); ii &lt;- 0; nfail &lt;- 0
+  for (i in seq_len(N)) {
+    k_prev &lt;- NA
+    for (t in seq_len(Tn)) {
+      lr &lt;- solve_firm(w[i, max(t - 1, 1), ], mu_i[i], om[i, max(t - 1, 1)], tl, free = 1:4)
+      k_t &lt;- if (t == 1 || is.na(k_prev)) lr$x[4] else kappa * lr$x[4] + (1 - kappa) * k_prev
+      if (!lr$ok || !is.finite(k_t)) { nfail &lt;- nfail + 1; next }
+      sr &lt;- solve_firm(w[i, t, ], mu_i[i], om[i, t], tl, k = k_t, free = 1:3)
+      if (!sr$ok) nfail &lt;- nfail + 1
+      ii &lt;- ii + 1
+      rows[[ii]] &lt;- data.frame(
+        id = i, year = years[t], mu = mu_i[i], omega = om[i, t],
+        l = sr$x[1], e = sr$x[2], m = sr$x[3], k = sr$x[4], r = sr$r,
+        wl = w[i, t, 1], we = w[i, t, 2], wm = w[i, t, 3], wk = w[i, t, 4],
+        SL = sr$S[1], SE = sr$S[2], SM = sr$S[3],
+        rho_LL = sr$rho[1, 1], rho_LE = sr$rho[1, 2], rho_LM = sr$rho[1, 3],
+        rho_EE = sr$rho[2, 2], rho_ME = sr$rho[3, 2], ok = sr$ok, soc = sr$soc)
+      k_prev &lt;- k_t
+    }
+  }
+  df &lt;- do.call(rbind, rows[seq_len(ii)])
+  df &lt;- df[df$ok &amp; df$soc, , drop = FALSE]
+  df$le &lt;- exp(df$wl + df$l); df$ee &lt;- exp(df$we + df$e); df$me &lt;- exp(df$wm + df$m)
+  df$R &lt;- exp(df$r); df$K &lt;- exp(df$k)
+  rownames(df) &lt;- NULL
+  attr(df, "tl") &lt;- tl; attr(df, "nfail") &lt;- nfail
+  df
+}
+
+## file: R/solver.R
+#' Solve a firm's static problem
+#'
+#' Profit maximisation of a firm with revenue \eqn{R = (\Lambda Q)^{1/\mu}}, i.e. log revenue
+#' \eqn{r = (q + \lambda)/\mu}, and a translog technology. With capital fixed (\code{free = 1:3})
+#' the variable inputs are chosen; with \code{free = 1:4} capital is chosen too, at its user cost.
+#' Newton's method on the first-order conditions in logs, starting from the Cobb-Douglas solution,
+#' with direct profit maximisation as a fallback. The Jacobian of the FOCs is the \eqn{\Phi} matrix
+#' whose inverse is the matrix of (cross-)price elasticities, which is returned.
+#'
+#' @param w log input prices, length 4 (L, E, M, K); \code{w[4]} is used only if capital is free.
+#' @param mu the firm's markup.
+#' @param omega log productivity plus log demand shifter.
+#' @param tl a technology from \code{\link{translog_tech}}.
+#' @param k log of the fixed input(s), in the order of the fixed indices.
+#' @param free indices of the inputs chosen by the firm.
+#' @param tol,maxit Newton tolerance and iteration cap.
+#' @return A list: \code{x} (log inputs), \code{r} (log revenue), \code{S} (revenue shares of the free
+#'   inputs), \code{dq} (output elasticities), \code{Phi}, \code{rho} (price-elasticity matrix of the
+#'   free inputs), \code{ok} (converged), \code{soc} (second-order condition holds).
+#' @export
+solve_firm &lt;- function(w, mu, omega, tl, k = NA, free = 1:3, tol = 1e-11, maxit = 100) {
+  fixed &lt;- setdiff(1:4, free)
+  x_full &lt;- function(xf) { x &lt;- numeric(4); x[free] &lt;- xf; x[fixed] &lt;- k; x }
+  foc &lt;- function(xf) {
+    x &lt;- x_full(xf); dq &lt;- dq_fun(x, tl)
+    if (any(dq[free] &lt;= 0)) return(rep(NA_real_, length(free)))
+    log(dq[free]) + (omega + q_fun(x, tl)) / mu - log(mu) - x[free] - w[free]
+  }
+  jac &lt;- function(xf) {
+    x &lt;- x_full(xf); dq &lt;- dq_fun(x, tl)
+    tl$A[free, free, drop = FALSE] / dq[free] + outer(rep(1, length(free)), dq[free]) / mu - diag(length(free))
+  }
+  profit &lt;- function(xf) { x &lt;- x_full(xf); exp((omega + q_fun(x, tl)) / mu) - sum(exp(w[free] + x[free])) }
+  al &lt;- tl$alpha
+  a0 &lt;- omega + if (length(fixed)) sum(al[fixed] * (k - tl$center[fixed])) else 0
+  r0 &lt;- (a0 / mu + sum((al[free] / mu) * (log(al[free]) - log(mu) - w[free] - tl$center[free]))) / (1 - sum(al[free]) / mu)
+  x0 &lt;- log(al[free]) + r0 - log(mu) - w[free]
+  xf &lt;- x0; ok &lt;- FALSE
+  for (it in seq_len(maxit)) {
+    f &lt;- foc(xf); if (any(is.na(f))) break
+    if (max(abs(f)) &lt; tol) { ok &lt;- TRUE; break }
+    step &lt;- tryCatch(-solve(jac(xf), f), error = function(e) NULL); if (is.null(step)) break
+    s &lt;- 1
+    repeat {
+      xn &lt;- xf + s * step; fn &lt;- foc(xn)
+      if (!any(is.na(fn)) &amp;&amp; sum(fn^2) &lt; sum(f^2)) break
+      s &lt;- s / 2; if (s &lt; 1e-6) break
+    }
+    if (s &lt; 1e-6) break
+    xf &lt;- xn
+  }
+  if (!ok) {
+    safe_neg_profit &lt;- function(z) { v &lt;- -profit(z); if (is.finite(v)) v else 1e300 }
+    o &lt;- tryCatch(stats::optim(x0, safe_neg_profit, method = "BFGS", control = list(maxit = 5000, reltol = 1e-15)),
+                  error = function(e) NULL)
+    if (!is.null(o)) { xf &lt;- o$par; f &lt;- foc(xf); ok &lt;- !any(is.na(f)) &amp;&amp; max(abs(f)) &lt; 1e-7 }
+  }
+  x &lt;- x_full(xf); dq &lt;- dq_fun(x, tl)
+  r &lt;- (omega + q_fun(x, tl)) / mu
+  S &lt;- exp(w[free] + x[free] - r)
+  Phi &lt;- jac(xf)
+  H &lt;- diag(exp(w[free] + x[free]), length(free)) %*% Phi
+  soc &lt;- all(eigen((H + t(H)) / 2, only.values = TRUE)$values &lt; 0)
+  rho &lt;- tryCatch(solve(Phi), error = function(e) matrix(NA_real_, length(free), length(free)))
+  list(x = x, r = r, S = S, dq = dq, Phi = Phi, rho = rho, ok = ok, soc = soc)
+}
+
+## file: R/technology.R
+#' A translog technology
+#'
+#' Builds the parameters of a homogeneous translog production function in four inputs,
+#' labour (L), energy (E), materials (M) and capital (K):
+#' \deqn{q = a + \sum_z \alpha_z (x_z - c_z) + \tfrac12 \sum_z\sum_o \alpha_{zo}(x_z-c_z)(x_o-c_o),}
+#' with \eqn{x} the log inputs and \eqn{c} the point at which the first-order coefficients apply.
+#' Homogeneity of degree \code{gamma} is imposed: the first-order coefficients sum to \code{gamma}
+#' and every row of the curvature matrix sums to zero, so only the \eqn{3\times 3} block of the
+#' variable inputs is free.
+#'
+#' @param alpha1 first-order coefficients for L, E, M, K (rescaled to sum to \code{gamma}).
+#' @param A_V the \eqn{3\times 3} block of second-order coefficients for L, E, M (symmetrised).
+#' @param gamma returns to scale.
+#' @param center the log-input bundle at which the first-order coefficients apply.
+#' @return A list with elements \code{alpha}, \code{A} (\eqn{4\times 4}), \code{gamma}, \code{center}.
+#' @examples
+#' tl &lt;- translog_tech(c(L = .3, E = .04, M = .44, K = .22), diag(c(-.02, -.01, -.03)))
+#' tl$A
+#' @export
+translog_tech &lt;- function(alpha1, A_V, gamma = 1, center = rep(0, 4)) {
+  fac &lt;- c("L", "E", "M", "K")
+  alpha1 &lt;- alpha1 / sum(alpha1) * gamma
+  A &lt;- matrix(0, 4, 4, dimnames = list(fac, fac))
+  A[1:3, 1:3] &lt;- (A_V + t(A_V)) / 2
+  A[1:3, 4] &lt;- -rowSums(A[1:3, 1:3])
+  A[4, 1:3] &lt;- A[1:3, 4]
+  A[4, 4] &lt;- -sum(A[4, 1:3])
+  stopifnot(max(abs(rowSums(A))) &lt; 1e-12)
+  list(alpha = stats::setNames(alpha1, fac), A = A, gamma = gamma, center = center)
+}
+
+#' A translog technology with CES-equivalent curvature
+#'
+#' Picks the curvature from a CES with parameter \code{rho_ces} at the centre,
+#' \eqn{\alpha_{zo} = -\rho\,\alpha_z\alpha_o} (\eqn{z\ne o}) and
+#' \eqn{\alpha_{zz} = \rho\,(\alpha_z - \alpha_z^2)}, which satisfies homogeneity automatically.
+#' \code{rho_ces &lt; 0} makes the inputs complements (concavity-safe), \code{&gt; 0} substitutes.
+#' Individual curvature terms can then be overridden with \code{A_override}; the capital column is
+#' rebalanced so that homogeneity still holds.
+#'
+#' @param alpha1 first-order coefficients for L, E, M, K.
+#' @param rho_ces CES-equivalent curvature.
+#' @param A_override optional named list of overrides for the variable-input block, e.g.
+#'   \code{list(LE = -0.01, EE = 0.02)}; names are two letters from L, E, M.
+#' @param gamma returns to scale.
+#' @return As \code{\link{translog_tech}}.
+#' @examples
+#' tl &lt;- translog_tech_ces(c(L = .3, E = .04, M = .44, K = .22), rho_ces = -0.3, A_override = list(LE = -0.01))
+#' round(tl$A, 4)
+#' @export
+translog_tech_ces &lt;- function(alpha1 = c(L = 0.30, E = 0.04, M = 0.44, K = 0.22), rho_ces = -0.3,
+                              A_override = NULL, gamma = 1) {
+  a &lt;- alpha1 / sum(alpha1) * gamma
+  A &lt;- -rho_ces * outer(a, a); diag(A) &lt;- rho_ces * (a - a^2)
+  A_V &lt;- A[1:3, 1:3]
+  if (length(A_override)) {
+    idx &lt;- c(L = 1, E = 2, M = 3)
+    for (nm in names(A_override)) {
+      z &lt;- idx[[substr(nm, 1, 1)]]; o &lt;- idx[[substr(nm, 2, 2)]]
+      A_V[z, o] &lt;- A_V[o, z] &lt;- A_override[[nm]]
+    }
+  }
+  translog_tech(a, A_V, gamma)
+}
+
+# log output and output elasticities at log inputs x
+q_fun &lt;- function(x, tl, a = 0) { d &lt;- x - tl$center; a + sum(tl$alpha * d) + 0.5 * drop(t(d) %*% tl$A %*% d) }
+dq_fun &lt;- function(x, tl) tl$alpha + drop(tl$A %*% (x - tl$center))
+
+#' Centre a technology at the long-run Cobb-Douglas input bundle of a reference firm
+#'
+#' The translog is a local approximation; this puts the point at which its first-order coefficients
+#' apply where a firm with markup \code{mu} facing log prices \code{w_bar} would operate under the
+#' Cobb-Douglas part of the technology, so that curvature is local to where firms are.
+#' @param tl a technology from \code{\link{translog_tech}}.
+#' @param w_bar log input prices (L, E, M, K).
+#' @param mu the reference firm's markup.
+#' @return \code{tl} with its \code{center} set.
+#' @export
+center_tech &lt;- function(tl, w_bar = c(L = 0, E = 0, M = 0, K = log(0.12)), mu = 1.35) {
+  tl_cd &lt;- translog_tech(tl$alpha, matrix(0, 3, 3), gamma = tl$gamma)
+  tl$center &lt;- solve_firm(w_bar, mu = mu, omega = 0, tl = tl_cd, free = 1:4)$x
+  tl
+}</code></pre>
+
+
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+        const codeEl = trigger.previousElementSibling.cloneNode(true);
+        for (const childEl of codeEl.children) {
+          if (isCodeAnnotation(childEl)) {
+            childEl.remove();
+          }
+        }
+        return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
+<p>transelastic — Ralf Martin and Costanza Tomaselli, Imperial College Business School</p>
+</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+
+
+
+
+</body></html>
