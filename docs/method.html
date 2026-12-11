@@ -185,14 +185,14 @@ window.Quarto = {
 
 <section id="technology-and-demand" class="level2">
 <h2 class="anchored" data-anchor-id="technology-and-demand">Technology and demand</h2>
-<p>Each firm <span class="math inline">\(i\)</span> has a homogeneous translog production function in labour, energy, materials and capital,</p>
+<p>Each firm <span class="math inline">\(i\)</span> has a homogeneous translog production function in a set <span class="math inline">\(V\)</span> of variable inputs and one quasi-fixed input — in the application labour, energy and materials, with capital quasi-fixed —</p>
 <p><span class="math display">\[
 q = a + \sum_z \alpha_z x_z + \tfrac12 \sum_z \sum_o \alpha_{zo} x_z x_o, \qquad \alpha_{zo} = \alpha_{oz},
 \]</span></p>
-<p>so that output elasticities are linear in log inputs, <span class="math inline">\(\partial q/\partial x_z = \alpha_z + \sum_o \alpha_{zo} x_o\)</span>. Homogeneity of degree <span class="math inline">\(\gamma\)</span> leaves six free curvature terms <span class="math inline">\(\alpha_{LL}, \alpha_{LE}, \alpha_{LM}, \alpha_{EE}, \alpha_{EM}, \alpha_{MM}\)</span>; Cobb–Douglas sets all six to zero. Firms face a constant-elasticity demand curve, so log revenue is <span class="math inline">\(r_{it} = (\lambda_i + q_{it})/\mu_i\)</span> with a <strong>firm-specific markup</strong> <span class="math inline">\(\mu_i\)</span>.</p>
-<p>In the short run capital is fixed and the firm chooses <span class="math inline">\(L, E, M\)</span>. The first-order conditions are the <strong>share identity</strong></p>
+<p>so that output elasticities are linear in log inputs, <span class="math inline">\(\partial q/\partial x_z = \alpha_z + \sum_o \alpha_{zo} x_o\)</span>. Homogeneity of degree <span class="math inline">\(\gamma\)</span> leaves the <span class="math inline">\(n_V(n_V+1)/2\)</span> curvature terms of the variable inputs free — six with <span class="math inline">\(V = \{L, E, M\}\)</span>: <span class="math inline">\(\alpha_{LL}, \alpha_{LE}, \alpha_{LM}, \alpha_{EE}, \alpha_{EM}, \alpha_{MM}\)</span>; Cobb–Douglas sets them all to zero. Firms face a constant-elasticity demand curve, so log revenue is <span class="math inline">\(r_{it} = (\lambda_i + q_{it})/\mu_i\)</span> with a <strong>firm-specific markup</strong> <span class="math inline">\(\mu_i\)</span>.</p>
+<p>In the short run the quasi-fixed input is given and the firm chooses the variable inputs. The first-order conditions are the <strong>share identity</strong></p>
 <p><span class="math display">\[
-\frac{1}{\mu_i}\frac{\partial q_{it}}{\partial x_{z,it}} = S_{z,it} \equiv \frac{W_{z,it} X_{z,it}}{R_{it}}, \qquad z \in \{L, E, M\}.
+\frac{1}{\mu_i}\frac{\partial q_{it}}{\partial x_{z,it}} = S_{z,it} \equiv \frac{W_{z,it} X_{z,it}}{R_{it}}, \qquad z \in V.
 \]</span></p>
 <p>Differentiating the FOCs gives the matrix of own- and cross-price elasticities of the variable inputs,</p>
 <p><span class="math display">\[
@@ -208,12 +208,12 @@ q = a + \sum_z \alpha_z x_z + \tfrac12 \sum_z \sum_o \alpha_{zo} x_z x_o, \qquad
 \Gamma^n_{it}\Big(\frac{\alpha_n}{\gamma} + \sum_o \frac{\alpha_{no}}{\gamma} x_{o,it}\Big)
 = k_{it} - \tfrac12 \sum_z \frac{\alpha_{zz}}{\gamma} x_{z,it}^2 - \sum_{z&lt;o} \frac{\alpha_{zo}}{\gamma} x_{z,it} x_{o,it} + \frac{\omega_{it}}{\gamma},
 \]</span></p>
-<p>where the FOC of a normalising input <span class="math inline">\(n\)</span> has been used a second time to divide out <span class="math inline">\(\mu_i/\gamma\)</span>. This is a regression of log capital on observed transformations, linear in <span class="math inline">\(\theta = \{\alpha_n/\gamma;\ \alpha_{zo}/\gamma\}\)</span>; with <span class="math inline">\(n = E, M, L\)</span> it is a stacked system of three equations sharing the curvature.</p>
+<p>where the FOC of a normalising input <span class="math inline">\(n\)</span> has been used a second time to divide out <span class="math inline">\(\mu_i/\gamma\)</span>. This is a regression of log capital on observed transformations, linear in <span class="math inline">\(\theta = \{\alpha_n/\gamma;\ \alpha_{zo}/\gamma\}\)</span>; with every variable input as normaliser in turn it is a stacked system of <span class="math inline">\(n_V\)</span> equations sharing the curvature.</p>
 <p>Productivity is AR(1), <span class="math inline">\(\omega_{it} = \varphi\,\omega_{it-1} + \xi_{it}\)</span>. After quasi-differencing, the lagged right-hand-side variables (<span class="math inline">\(\Gamma^n_{it-1}\)</span>, lagged log inputs, their squares and cross-products) and pre-determined capital <span class="math inline">\(k_{it}\)</span> are the instruments:</p>
 <p><span class="math display">\[
 \mathbb E\!\left[\mathbf z_{it}\, \xi_{it}(\theta, \varphi)\right] = \mathbf 0 .
 \]</span></p>
-<p>For given <span class="math inline">\(\varphi\)</span> the problem is linear GMM, so <span class="math inline">\(\theta\)</span> is concentrated out and <span class="math inline">\(\varphi\)</span> found by a one-dimensional search; two-step GMM with standard errors clustered by firm. Optionally, a lasso-type penalty on the six curvature terms (Caner 2009), with the penalty chosen by a GMM-BIC (Andrews and Lu 2001), decides which terms the data support; the kept terms are refit by plain GMM.</p>
+<p>For given <span class="math inline">\(\varphi\)</span> the problem is linear GMM, so <span class="math inline">\(\theta\)</span> is concentrated out and <span class="math inline">\(\varphi\)</span> found by a one-dimensional search; two-step GMM with standard errors clustered by firm. Optionally, a lasso-type penalty on the curvature terms (Caner 2009), with the penalty chosen by a GMM-BIC (Andrews and Lu 2001), decides which terms the data support; the kept terms are refit by plain GMM.</p>
 </section>
 <section id="recovering-markups-and-elasticities" class="level2">
 <h2 class="anchored" data-anchor-id="recovering-markups-and-elasticities">Recovering markups and elasticities</h2>

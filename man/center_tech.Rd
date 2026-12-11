@@ -4,12 +4,13 @@
 \alias{center_tech}
 \title{Centre a technology at the long-run Cobb-Douglas input bundle of a reference firm}
 \usage{
-center_tech(tl, w_bar = c(L = 0, E = 0, M = 0, K = log(0.12)), mu = 1.35)
+center_tech(tl, w_bar = NULL, mu = 1.35)
 }
 \arguments{
 \item{tl}{a technology from \code{\link{translog_tech}}.}
 
-\item{w_bar}{log input prices (L, E, M, K).}
+\item{w_bar}{log input prices: one value, one per input, or a named vector (unnamed inputs get 0,
+the quasi-fixed input \code{log(0.12)}).}
 
 \item{mu}{the reference firm's markup.}
 }

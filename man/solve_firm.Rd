@@ -4,10 +4,20 @@
 \alias{solve_firm}
 \title{Solve a firm's static problem}
 \usage{
-solve_firm(w, mu, omega, tl, k = NA, free = 1:3, tol = 1e-11, maxit = 100)
+solve_firm(
+  w,
+  mu,
+  omega,
+  tl,
+  k = NA,
+  free = seq_along(tl$inputs),
+  tol = 1e-11,
+  maxit = 100
+)
 }
 \arguments{
-\item{w}{log input prices, length 4 (L, E, M, K); \code{w[4]} is used only if capital is free.}
+\item{w}{log input prices, one per input in the order of \code{tl$alpha} (variable inputs, then
+the quasi-fixed one); the fixed input's price is used only if it is free.}
 
 \item{mu}{the firm's markup.}
 
@@ -17,7 +27,7 @@ solve_firm(w, mu, omega, tl, k = NA, free = 1:3, tol = 1e-11, maxit = 100)
 
 \item{k}{log of the fixed input(s), in the order of the fixed indices.}
 
-\item{free}{indices of the inputs chosen by the firm.}
+\item{free}{indices of the inputs chosen by the firm; by default the variable inputs.}
 
 \item{tol, maxit}{Newton tolerance and iteration cap.}
 }
@@ -28,8 +38,9 @@ A list: \code{x} (log inputs), \code{r} (log revenue), \code{S} (revenue shares 
 }
 \description{
 Profit maximisation of a firm with revenue \eqn{R = (\Lambda Q)^{1/\mu}}, i.e. log revenue
-\eqn{r = (q + \lambda)/\mu}, and a translog technology. With capital fixed (\code{free = 1:3})
-the variable inputs are chosen; with \code{free = 1:4} capital is chosen too, at its user cost.
+\eqn{r = (q + \lambda)/\mu}, and a translog technology. With the quasi-fixed input fixed (the
+default \code{free}) the variable inputs are chosen; with all inputs free the quasi-fixed one is
+chosen too, at its user cost.
 Newton's method on the first-order conditions in logs, starting from the Cobb-Douglas solution,
 with direct profit maximisation as a fallback. The Jacobian of the FOCs is the \eqn{\Phi} matrix
 whose inverse is the matrix of (cross-)price elasticities, which is returned.

@@ -1,15 +1,16 @@
 Package: transelastic
 Type: Package
-Title: Firm-Level Cross-Price Elasticities and Markups from a Translog Revenue Function
+Title: Firm-Level Short-Run Price Elasticities and Markups from a Translog Revenue Function
 Version: 0.1.0
 Authors@R: c(
     person("Ralf", "Martin", email = "r.martin@imperial.ac.uk", role = c("aut", "cre")),
     person("Costanza", "Tomaselli", role = "aut"))
-Description: Estimates own- and cross-price elasticities of labour, energy and materials, and
-    firm-specific markups, from a firm panel with revenue, input bills and input quantities, using a
-    homogeneous translog revenue function whose first-order conditions are substituted into the
-    estimating equation before estimation (no proxy for productivity, no first stage). Includes a
-    simulator for synthetic firm panels with known elasticities and a Monte Carlo helper.
+Description: Estimates short-run own- and cross-price elasticities of any set of variable inputs
+    (by default labour, energy and materials, with capital quasi-fixed), and firm-specific markups,
+    from a firm panel with revenue, input bills and input quantities, using a homogeneous translog
+    revenue function whose first-order conditions are substituted into the estimating equation
+    before estimation (no proxy for productivity, no first stage). Includes a simulator for
+    synthetic firm panels with known elasticities and a Monte Carlo helper.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = FALSE)

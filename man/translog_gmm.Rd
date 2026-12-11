@@ -6,7 +6,13 @@
 \usage{
 translog_gmm(
   df,
-  norm = "E",
+  inputs = c("L", "E", "M"),
+  fixed = "K",
+  norm = inputs,
+  x = NULL,
+  bill = NULL,
+  k = NULL,
+  r = "r",
   homog = TRUE,
   year_fe = TRUE,
   phi_range = c(-0.5, 0.95),
@@ -15,27 +21,38 @@ translog_gmm(
   share_weights = FALSE,
   lasso = "off",
   concave_min = 0.667,
+  cross_sign = NULL,
   gmm_iter = 0,
   id = "id",
   time = "year"
 )
 }
 \arguments{
-\item{df}{a data frame with one row per firm-year and columns \code{id}, \code{year}, log revenue
-\code{r}, log inputs \code{l, e, m, k} (labour, energy, materials, capital) and the wage, energy
-and materials bills \code{le, ee, me} in the same money units as revenue.}
+\item{df}{a data frame with one row per firm-year and columns \code{id}, \code{time}, log revenue
+\code{r}, the log quantities of the variable inputs and of the quasi-fixed input, and the bills
+of the variable inputs in the same money units as revenue.}
 
-\item{norm}{normalising input(s): any of \code{"L", "E", "M"}; several are stacked.}
+\item{inputs}{labels of the variable inputs (at least two).}
+
+\item{fixed}{label of the quasi-fixed input.}
+
+\item{norm}{normalising input(s): labels from \code{inputs}; several are stacked. Default: all.}
+
+\item{x, bill}{named character vectors mapping input labels to the columns holding log quantities
+and bills (defaults as in the Names section).}
+
+\item{k, r}{column names of the log quasi-fixed input (default \code{tolower(fixed)}) and log revenue.}
 
 \item{homog}{impose homogeneity (rows of the curvature matrix sum to zero).}
 
-\item{year_fe}{year dummies in each equation.}
+\item{year_fe}{time dummies in each equation.}
 
 \item{phi_range}{search range for the persistence of productivity; the upper bound stays below 1,
-where a degenerate solution (all curvature zero) fits exactly when capital is smooth within firms.}
+where a degenerate solution (all curvature zero) fits exactly when the quasi-fixed input is
+smooth within firms.}
 
-\item{max_gap}{longest gap, in years, between a firm-year and its previous observation (rows with a
-gap of \code{s} years use \eqn{\varphi^s}).}
+\item{max_gap}{longest gap, in periods, between a firm-year and its previous observation (rows
+with a gap of \code{s} periods use \eqn{\varphi^s}).}
 
 \item{share_lambda}{fraction (in logs) of a firm's permanent difference in its input shares that is
 read as technology rather than markup: \eqn{\Gamma^n} and the markup are multiplied by the firm's
@@ -46,38 +63,41 @@ median (a firm constant, so the moment conditions are unchanged).}
 
 \item{lasso}{\code{"off"}, \code{"bic"}, or a numeric penalty.}
 
-\item{concave_min}{with the lasso: a candidate is admissible only if \eqn{\rho_{LL}<0} for at least
-this share of firm-years and the employment-weighted \eqn{\rho_{LE}} is negative; 0 switches the
-check off.}
+\item{concave_min}{with the lasso: a candidate is admissible only if every own-price elasticity
+is negative for at least this share of firm-years; 0 switches the check off.}
+
+\item{cross_sign}{with the lasso, optional: required signs of quantity-weighted mean cross-price
+elasticities, a named vector such as \code{c(LE = -1)} (labour and energy complements).}
 
 \item{gmm_iter}{further weight-matrix updates after the two-step estimate.}
 
-\item{id, time}{column names of the firm and year identifiers.}
+\item{id, time}{column names of the firm and period identifiers.}
 }
 \value{
 An object of class \code{translog_fit}: \code{theta} (the full parameter vector, divided by
   \eqn{\gamma}), \code{A} (the curvature matrix), \code{coef} and \code{se} (free parameters incl.
   \code{phi_w}), \code{phi_w}, \code{J} (Hansen statistic), \code{n_obs}, \code{n_firms}, \code{n_inst},
-  \code{data} (the estimation sample with firm-level \code{mu_over_gamma_hat} and
-  \code{rho_*_hat}), and the settings.
+  \code{data} (the estimation sample with the shares, firm-level \code{mu_over_gamma_hat} and
+  \code{rho_*_hat}), the labels and the settings.
 }
 \description{
 Estimates the curvature of a homogeneous translog revenue function and the persistence of
 productivity from a firm panel, without estimating output elasticities or a markup: the
 first-order conditions for the variable inputs replace the first-order coefficients by observed
 revenue shares and, applied once more, remove the firm-specific markup. What remains is a
-regression of log capital on observed transformations of revenue, shares and log inputs,
+regression of the log quasi-fixed input on observed transformations of revenue, shares and log
+inputs,
 \deqn{\Gamma^n_{it}\Big(\tfrac{\alpha_n}{\gamma}+\sum_o\tfrac{\alpha_{no}}{\gamma}x_{o,it}\Big)
   = k_{it} - \tfrac12\sum_z\tfrac{\alpha_{zz}}{\gamma}x_{z,it}^2 - \sum_{z<o}\tfrac{\alpha_{zo}}{\gamma}x_{z,it}x_{o,it} + \tfrac{\omega_{it}}{\gamma},}
 with \eqn{\Gamma^n_{it} = [r_{it} - \sum_{z\in V} S_{z,it}(x_{z,it}-k_{it})]/S_{n,it}} for a
 normalising variable input \eqn{n}. Productivity is AR(1), \eqn{\omega_{it}=\varphi\omega_{it-1}+\xi_{it}},
-and after quasi-differencing the lagged right-hand-side variables and pre-determined capital are
-the instruments. The parameters are linear for given \eqn{\varphi}, which is found by a
-one-dimensional search; two-step GMM with standard errors clustered by firm. Each normaliser in
-\code{norm} gives one equation; several are stacked into one system sharing the curvature.
-Optionally a lasso-type penalty (Caner 2009) on the six curvature terms, with the penalty chosen
-by a GMM-BIC (Andrews and Lu 2001), decides which terms the data support; the rest are refit by
-plain GMM (post-lasso).
+and after quasi-differencing the lagged right-hand-side variables and the pre-determined
+quasi-fixed input are the instruments. The parameters are linear for given \eqn{\varphi}, which is
+found by a one-dimensional search; two-step GMM with standard errors clustered by firm. Each
+normaliser in \code{norm} gives one equation; several are stacked into one system sharing the
+curvature. Optionally a lasso-type penalty (Caner 2009) on the curvature terms, with the penalty
+chosen by a GMM-BIC (Andrews and Lu 2001), decides which terms the data support; the rest are
+refit by plain GMM (post-lasso).
 }
 \details{
 Afterwards the same first-order conditions give each firm-year's markup over marginal cost
@@ -85,13 +105,33 @@ Afterwards the same first-order conditions give each firm-year's markup over mar
 the firm-year's matrix of own- and cross-price elasticities of the variable inputs,
 \eqn{\rho_{it} = \Phi_{it}^{-1}} with \eqn{\Phi_{zo} = S_o + \alpha_{zo}/(\mu S_z) - 1[z=o]}; \eqn{\gamma}
 cancels in \eqn{\alpha_{zo}/\mu}, so the elasticities do not depend on returns to scale.
+
+The estimator is written for any number \eqn{n_V \ge 2} of variable inputs and one quasi-fixed
+input, with any labels: the inputs need a quantity and a bill each period and the quasi-fixed
+input a quantity. The application it was built for is labour, energy and materials with capital
+quasi-fixed, which are the defaults.
 }
+\section{Names}{
+ with labels \code{inputs = c("L", "E", "M")} and \code{fixed = "K"}, the data
+  columns are by default \code{l, e, m, k} (log quantities) and \code{le, ee, me} (bills), i.e.
+  \code{tolower(label)} and \code{tolower(label)} followed by \code{"e"}; \code{x}, \code{bill} and
+  \code{k} name other columns. Parameters are \code{a_LL, a_LE, ...}, and the firm-level outputs
+  \code{rho_LL_hat, rho_LE_hat, ...} (all \eqn{n_V^2} entries of the matrix). With multi-letter
+  labels the pair is written \code{a_Lab_Ene}, \code{rho_Lab_Ene_hat}.
+}
+
 \examples{
 tl <- translog_tech_ces(rho_ces = -0.3, A_override = list(LE = -0.01))
 p <- simulate_translog_panel(N = 150, years = 2015:2021, tl = tl, seed = 2)
-fit <- translog_gmm(p, norm = c("E", "M", "L"))
+fit <- translog_gmm(p)                       # inputs L, E, M; fixed K; all three equations
 fit
 round(fit$A, 4); round(attr(p, "tl")$A, 4)
+
+# other inputs and labels: four variable inputs, with services
+tl4 <- translog_tech_ces(c(Lab = .25, Ene = .05, Mat = .35, Srv = .15, Cap = .2), rho_ces = -0.3)
+p4 <- simulate_translog_panel(N = 150, years = 2015:2021, tl = tl4, sd_w_fe = c(Ene = 1), seed = 2)
+fit4 <- translog_gmm(p4, inputs = c("Lab", "Ene", "Mat", "Srv"), fixed = "Cap")
+round(fit4$A, 4)
 }
 \references{
 Caner, M. (2009). Lasso-type GMM estimator. \emph{Econometric Theory} 25, 270-290.

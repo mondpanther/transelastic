@@ -7,7 +7,7 @@ hdr <- c(
 "page-layout: full",
 "---",
 "",
-"Choose a technology, how heterogeneous the firms are, and the sample size. Each replication simulates a panel from that technology (firms solve their first-order conditions exactly, so the true firm-level elasticities and markups are known), estimates it with `translog_gmm()` and compares the estimates with the truth.",
+"Choose the inputs (any number, any labels), a technology, how heterogeneous the firms are, and the sample size. Each replication simulates a panel from that technology (firms solve their first-order conditions exactly, so the true firm-level elasticities and markups are known), estimates it with `translog_gmm()` and compares the estimates with the truth.",
 "",
 "Everything runs in your browser via [webR](https://docs.r-wasm.org/webr/latest/) — the first load downloads R (about 30 seconds), and a run with a few hundred firms and three replications takes about a minute. Nothing is sent to a server. The settings are written to the page URL, so a link to a run restores it.",
 "",

@@ -12,12 +12,14 @@ translog_tech_ces(
 )
 }
 \arguments{
-\item{alpha1}{first-order coefficients for L, E, M, K.}
+\item{alpha1}{named first-order coefficients, the quasi-fixed input last (see
+\code{\link{translog_tech}}).}
 
 \item{rho_ces}{CES-equivalent curvature.}
 
 \item{A_override}{optional named list of overrides for the variable-input block, e.g.
-\code{list(LE = -0.01, EE = 0.02)}; names are two letters from L, E, M.}
+\code{list(LE = -0.01, EE = 0.02)}; a name is a pair of labels, written \code{"LE"} for
+single-letter labels or \code{"Lab_Ene"} otherwise.}
 
 \item{gamma}{returns to scale.}
 }
@@ -29,8 +31,8 @@ Picks the curvature from a CES with parameter \code{rho_ces} at the centre,
 \eqn{\alpha_{zo} = -\rho\,\alpha_z\alpha_o} (\eqn{z\ne o}) and
 \eqn{\alpha_{zz} = \rho\,(\alpha_z - \alpha_z^2)}, which satisfies homogeneity automatically.
 \code{rho_ces < 0} makes the inputs complements (concavity-safe), \code{> 0} substitutes.
-Individual curvature terms can then be overridden with \code{A_override}; the capital column is
-rebalanced so that homogeneity still holds.
+Individual curvature terms can then be overridden with \code{A_override}; the quasi-fixed
+input's column is rebalanced so that homogeneity still holds.
 }
 \examples{
 tl <- translog_tech_ces(c(L = .3, E = .04, M = .44, K = .22), rho_ces = -0.3,

@@ -5,4 +5,5 @@
 site/_site
 site/.quarto
 site/*_files
-_to_delete_transelastic.zip
+_to_delete_transelastic_v2.zip
+_old_estimator.R.txt

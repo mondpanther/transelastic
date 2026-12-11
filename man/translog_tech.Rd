@@ -4,30 +4,41 @@
 \alias{translog_tech}
 \title{A translog technology}
 \usage{
-translog_tech(alpha1, A_V, gamma = 1, center = rep(0, 4))
+translog_tech(alpha1, A_V, gamma = 1, center = NULL)
 }
 \arguments{
-\item{alpha1}{first-order coefficients for L, E, M, K (rescaled to sum to \code{gamma}).}
+\item{alpha1}{named first-order coefficients, one per input, the quasi-fixed input last (rescaled
+to sum to \code{gamma}). Unnamed and of length 4 means \code{L, E, M, K}.}
 
-\item{A_V}{the \eqn{3\times 3} block of second-order coefficients for L, E, M (symmetrised).}
+\item{A_V}{the \eqn{n_V\times n_V} block of second-order coefficients of the variable inputs
+(symmetrised).}
 
 \item{gamma}{returns to scale.}
 
-\item{center}{the log-input bundle at which the first-order coefficients apply.}
+\item{center}{the log-input bundle at which the first-order coefficients apply (default zero).}
 }
 \value{
-A list with elements \code{alpha}, \code{A} (\eqn{4\times 4}), \code{gamma}, \code{center}.
+A list with elements \code{alpha}, \code{A} (\eqn{(n_V+1)\times(n_V+1)}), \code{gamma},
+  \code{center}, \code{inputs} (the variable-input labels) and \code{fixed} (the quasi-fixed label).
 }
 \description{
-Builds the parameters of a homogeneous translog production function in four inputs,
-labour (L), energy (E), materials (M) and capital (K):
+Builds the parameters of a homogeneous translog production function in \eqn{n_V} variable inputs
+and one quasi-fixed input (by default labour L, energy E, materials M and capital K):
 \deqn{q = a + \sum_z \alpha_z (x_z - c_z) + \tfrac12 \sum_z\sum_o \alpha_{zo}(x_z-c_z)(x_o-c_o),}
 with \eqn{x} the log inputs and \eqn{c} the point at which the first-order coefficients apply.
 Homogeneity of degree \code{gamma} is imposed: the first-order coefficients sum to \code{gamma}
-and every row of the curvature matrix sums to zero, so only the \eqn{3\times 3} block of the
+and every row of the curvature matrix sums to zero, so only the \eqn{n_V\times n_V} block of the
 variable inputs is free.
+}
+\details{
+The names of \code{alpha1} are the input labels; the last input is the quasi-fixed one. Any
+labels can be used (e.g. \code{c(Lab = .3, Ene = .04, Mat = .44, Cap = .22)}, or five inputs);
+parameter and column names throughout the package are built from them (see \code{\link{translog_gmm}}).
 }
 \examples{
 tl <- translog_tech(c(L = .3, E = .04, M = .44, K = .22), diag(c(-.02, -.01, -.03)))
 tl$A
+# five inputs, own labels
+tl5 <- translog_tech(c(Lab = .25, Ene = .05, Mat = .35, Srv = .15, Cap = .2), diag(-.02, 4))
+tl5$inputs
 }

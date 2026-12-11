@@ -147,7 +147,7 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<p>Choose a technology, how heterogeneous the firms are, and the sample size. Each replication simulates a panel from that technology (firms solve their first-order conditions exactly, so the true firm-level elasticities and markups are known), estimates it with <code>translog_gmm()</code> and compares the estimates with the truth.</p>
+<p>Choose the inputs (any number, any labels), a technology, how heterogeneous the firms are, and the sample size. Each replication simulates a panel from that technology (firms solve their first-order conditions exactly, so the true firm-level elasticities and markups are known), estimates it with <code>translog_gmm()</code> and compares the estimates with the truth.</p>
 <p>Everything runs in your browser via <a href="https://docs.r-wasm.org/webr/latest/">webR</a> — the first load downloads R (about 30 seconds), and a run with a few hundred firms and three replications takes about a minute. Nothing is sent to a server. The settings are written to the page URL, so a link to a run restores it.</p>
 <script>
 // mirror the app's bookmark query in this page's hash, and hand the hash back to the app when it loads
@@ -175,6 +175,8 @@ library(shiny)
 for (f in sort(list.files("R", pattern = "\\.R$", full.names = TRUE))) source(f, local = FALSE)
 
 fmt &lt;- function(x, d = 4) formatC(x, digits = d, format = "f")
+parse_labels &lt;- function(s) { v &lt;- trimws(strsplit(s, "[,;[:space:]]+")[[1]]); v[nzchar(v)] }
+sub_lab &lt;- function(z) HTML(sprintf("&amp;alpha;&lt;sub&gt;%s&lt;/sub&gt;", z))
 
 ui &lt;- function(request) {
   fluidPage(
@@ -185,29 +187,33 @@ ui &lt;- function(request) {
       h4 { color: #1b4f72; margin-top: 4px; }
       .note { color: #666; font-size: 0.9em; }
       table.dataTable, .shiny-table { font-size: 0.92em; }
+      .alpha-row .form-group { margin-bottom: 6px; }
     "))),
     titlePanel("transelastic: Monte Carlo lab"),
     sidebarLayout(
       sidebarPanel(width = 4,
-        h4("Technology (truth)"),
-        div(class = "note", "First-order coefficients of the translog at the centre (capital takes the remainder; constant returns):"),
+        h4("Inputs"),
         fluidRow(
-          column(4, numericInput("aL", HTML("&amp;alpha;&lt;sub&gt;L&lt;/sub&gt;"), 0.30, 0.05, 0.8, 0.01)),
-          column(4, numericInput("aE", HTML("&amp;alpha;&lt;sub&gt;E&lt;/sub&gt;"), 0.04, 0.01, 0.4, 0.01)),
-          column(4, numericInput("aM", HTML("&amp;alpha;&lt;sub&gt;M&lt;/sub&gt;"), 0.44, 0.05, 0.8, 0.01))),
+          column(8, textInput("labels", "variable inputs (labels, comma-separated)", "L, E, M")),
+          column(4, textInput("fixed", "quasi-fixed input", "K"))),
+        div(class = "note", "Any number of variable inputs (at least two) with any labels; one quasi-fixed input."),
+        h4("Technology (truth)"),
+        div(class = "note", "First-order coefficients of the translog at the centre (the quasi-fixed input takes the remainder; constant returns):"),
+        uiOutput("alpha_ui"),
         sliderInput("rho_ces", "CES-equivalent curvature (negative: complements)", -0.8, 0.5, -0.3, 0.05),
-        checkboxInput("ovr", HTML("override &amp;alpha;&lt;sub&gt;LE&lt;/sub&gt;"), TRUE),
-        conditionalPanel("input.ovr", sliderInput("aLE", HTML("&amp;alpha;&lt;sub&gt;LE&lt;/sub&gt;"), -0.05, 0.05, -0.01, 0.005)),
+        checkboxInput("ovr", "override one cross term", TRUE),
+        conditionalPanel("input.ovr",
+          fluidRow(column(5, uiOutput("ovr_pair_ui")), column(7, sliderInput("a_ovr", "value", -0.05, 0.05, -0.01, 0.005)))),
         h4("Firms and shocks"),
         sliderInput("mu_sd", "dispersion of log(markup - 1)", 0, 0.8, 0.35, 0.05),
         sliderInput("phi_omega", HTML("persistence of productivity &amp;phi;"), 0, 0.95, 0.8, 0.05),
         sliderInput("sd_omega", "s.d. of productivity innovations", 0.02, 0.5, 0.15, 0.01),
-        sliderInput("sd_wE", "dispersion of firms' energy prices (s.d. of logs)", 0, 2, 1, 0.1),
+        fluidRow(column(5, uiOutput("shock_input_ui")), column(7, sliderInput("sd_w_shock", "dispersion of its price across firms (s.d. of logs)", 0, 2, 1, 0.1))),
         h4("Sample and estimator"),
         sliderInput("N", "firms", 50, 1000, 150, 50),
         sliderInput("Tn", "years", 4, 12, 7, 1),
         sliderInput("n_mc", "Monte Carlo replications", 1, 20, 3, 1),
-        checkboxGroupInput("norm", "normalising equations (stacked)", c("E", "M", "L"), c("E", "M", "L"), inline = TRUE),
+        uiOutput("norm_ui"),
         checkboxInput("lasso", "lasso on the curvature (BIC)", FALSE),
         actionButton("go", "Run", class = "btn-primary"),
         div(class = "note", style = "margin-top:8px", "Each replication simulates a panel from the technology above, estimates it, and compares the estimates with the truth. A few hundred firms and 3 replications take about a minute in the browser.")
@@ -219,8 +225,9 @@ ui &lt;- function(request) {
             h4("Curvature and persistence: truth vs estimates"),
             tableOutput("tab_par"),
             h4("Firm-level elasticities (last replication)"),
-            fluidRow(column(6, plotOutput("p_rhoLE", height = 300)), column(6, plotOutput("p_mu", height = 300))),
-            div(class = "note", "Left: estimated against true labour-energy cross-price elasticity, one point per firm-year. Right: estimated against true markup."),
+            fluidRow(column(6, uiOutput("plot_pair_ui"))),
+            fluidRow(column(6, plotOutput("p_rho", height = 300)), column(6, plotOutput("p_mu", height = 300))),
+            div(class = "note", "Left: estimated against true price elasticity of the chosen pair (row input's quantity, column input's price), one point per firm-year. Right: estimated against true markup."),
             h4("Replications"),
             tableOutput("tab_reps")),
           tabPanel("The technology",
@@ -248,55 +255,91 @@ server &lt;- function(input, output, session) {
     session$sendCustomMessage("tl_bookmark", sub("^[^?]*", "", url))
   })
 
-  tech &lt;- reactive({
-    a &lt;- c(L = input$aL, E = input$aE, M = input$aM)
-    aK &lt;- max(0.05, 1 - sum(a))
-    ovr &lt;- if (isTRUE(input$ovr)) list(LE = input$aLE) else NULL
-    translog_tech_ces(c(a, K = aK), rho_ces = input$rho_ces, A_override = ovr)
+  labs &lt;- reactive({
+    v &lt;- parse_labels(input$labels); f &lt;- trimws(input$fixed)
+    validate(need(length(v) &gt;= 2, "give at least two variable inputs"), need(nzchar(f) &amp;&amp; !(f %in% v), "give a distinct quasi-fixed label"),
+             need(!any(grepl("[^A-Za-z0-9]", c(v, f))) &amp;&amp; !anyDuplicated(tolower(c(v, f))) &amp;&amp; !any(tolower(c(v, f)) == "r"),
+                  "labels must be alphanumeric, distinct, and not R"))
+    list(v = v, f = f, all = c(v, f))
+  })
+  pairs_of &lt;- function(v) { pr &lt;- t(utils::combn(length(v), 2)); pname(v[pr[, 1]], v[pr[, 2]], v) }
+  default_alpha &lt;- function(v) {
+    base &lt;- c(L = 0.30, E = 0.04, M = 0.44)
+    a &lt;- ifelse(v %in% names(base), base[v], 0.15); names(a) &lt;- v
+    if (sum(a) &gt; 0.9) a &lt;- a / sum(a) * 0.8
+    round(a, 2)
+  }
+  output$alpha_ui &lt;- renderUI({
+    v &lt;- labs()$v; a &lt;- default_alpha(v)
+    div(class = "alpha-row", style = "display:flex; flex-wrap:wrap; gap:10px",
+        lapply(v, function(z) div(style = "flex:0 0 90px", numericInput(paste0("a_", z), sub_lab(z), a[[z]], 0.01, 0.9, 0.01, width = "90px"))))
+  })
+  output$ovr_pair_ui &lt;- renderUI({ v &lt;- labs()$v; pr &lt;- pairs_of(v); selectInput("ovr_pair", "cross term", pr, selected = pr[1]) })
+  output$shock_input_ui &lt;- renderUI({ v &lt;- labs()$v; selectInput("shock_input", "input with dispersed prices", v, selected = if ("E" %in% v) "E" else v[2]) })
+  output$norm_ui &lt;- renderUI({ v &lt;- labs()$v; checkboxGroupInput("norm", "normalising equations (stacked)", v, v, inline = TRUE) })
+  output$plot_pair_ui &lt;- renderUI({
+    v &lt;- labs()$v; all_pairs &lt;- as.vector(t(outer(v, v, function(z, o) pname(z, o, v))))
+    selectInput("plot_pair", "elasticity to plot (quantity of, price of)", all_pairs, selected = pname(v[1], v[2], v))
   })
 
-  output$tab_A &lt;- renderTable({ A &lt;- tech()$A[1:3, 1:3]; data.frame(input = rownames(A), round(A, 4)) }, digits = 4)
+  tech &lt;- reactive({
+    lb &lt;- labs(); v &lt;- lb$v
+    a &lt;- sapply(v, function(z) { x &lt;- input[[paste0("a_", z)]]; if (is.null(x)) default_alpha(v)[[z]] else x })
+    aK &lt;- max(0.05, 1 - sum(a))
+    ovr &lt;- if (isTRUE(input$ovr) &amp;&amp; !is.null(input$ovr_pair) &amp;&amp; input$ovr_pair %in% pairs_of(v)) stats::setNames(list(input$a_ovr), input$ovr_pair) else NULL
+    translog_tech_ces(c(a, stats::setNames(aK, lb$f)), rho_ces = input$rho_ces, A_override = ovr)
+  })
+
+  output$tab_A &lt;- renderTable({ tl &lt;- tech(); nV &lt;- length(tl$inputs); A &lt;- tl$A[1:nV, 1:nV]; data.frame(input = rownames(A), round(A, 4)) }, digits = 4)
 
   res &lt;- eventReactive(input$go, {
-    tl &lt;- tech()
-    norm &lt;- if (length(input$norm)) input$norm else "E"
+    tl &lt;- tech(); v &lt;- tl$inputs
+    norm &lt;- if (length(input$norm) &amp;&amp; all(input$norm %in% v)) input$norm else v
     years &lt;- 2015 + seq_len(input$Tn) - 1
+    shock &lt;- if (!is.null(input$shock_input) &amp;&amp; input$shock_input %in% v) input$shock_input else v[2]
+    sd_fe &lt;- stats::setNames(rep(0.4, length(v) + 1), c(v, tl$fixed)); sd_fe[shock] &lt;- input$sd_w_shock
+    sim_args &lt;- list(mu_sd = input$mu_sd, phi_omega = input$phi_omega, sd_omega = input$sd_omega, sd_w_fe = sd_fe)
+    pairs &lt;- unique(c(pname(v[1], v[2], v), pname(v[1], v[1], v), if (!is.null(input$plot_pair)) input$plot_pair))
+    pairs &lt;- pairs[pairs %in% as.vector(outer(v, v, function(z, o) pname(z, o, v)))]
     withProgress(message = "Simulating and estimating", value = 0, {
       mc &lt;- mc_translog(n_mc = input$n_mc, N = input$N, years = years, tl = tl, norm = norm,
-                        lasso = if (isTRUE(input$lasso)) "bic" else "off",
-                        sim_args = list(mu_sd = input$mu_sd, phi_omega = input$phi_omega, sd_omega = input$sd_omega,
-                                        sd_w_fe = c(L = 0.4, E = input$sd_wE, M = 0.4, K = 0.4)),
+                        lasso = if (isTRUE(input$lasso)) "bic" else "off", pairs = pairs, sim_args = sim_args,
                         progress = function(j) incProgress(1 / input$n_mc, detail = sprintf("replication %d of %d", j, input$n_mc)))
       # keep the last replication's fit for the plots
-      p &lt;- do.call(simulate_translog_panel, c(list(N = input$N, years = years, tl = tl, seed = 100 + input$n_mc),
-                                              list(mu_sd = input$mu_sd, phi_omega = input$phi_omega, sd_omega = input$sd_omega,
-                                                   sd_w_fe = c(L = 0.4, E = input$sd_wE, M = 0.4, K = 0.4))))
-      fit &lt;- tryCatch(translog_gmm(p, norm = norm, lasso = if (isTRUE(input$lasso)) "bic" else "off"), error = function(e) NULL)
+      p &lt;- do.call(simulate_translog_panel, c(list(N = input$N, years = years, tl = tl, seed = 100 + input$n_mc), sim_args))
+      fit &lt;- tryCatch(translog_gmm(p, inputs = v, fixed = tl$fixed, norm = norm, lasso = if (isTRUE(input$lasso)) "bic" else "off"), error = function(e) NULL)
     })
-    list(mc = mc, fit = fit, panel = p)
+    list(mc = mc, fit = fit, panel = p, norm = norm, tl = tl)
   })
 
   output$status &lt;- renderUI({
     r &lt;- res(); mc &lt;- r$mc
     if (is.null(mc$estimates)) return(div(class = "alert alert-danger", "All replications failed - try more firms or years."))
-    div(class = "note", sprintf("%d replications (%d failed); %d firm-years per panel; %s equations; lasso %s.",
-        nrow(mc$estimates), mc$n_failed, round(mean(mc$estimates$n_obs)), paste(if (length(input$norm)) input$norm else "E", collapse = "+"),
-        if (isTRUE(input$lasso)) "on" else "off"))
+    div(class = "note", sprintf("%d replications (%d failed); %d firm-years per panel; inputs %s with %s quasi-fixed; %s equations; lasso %s.",
+        nrow(mc$estimates), mc$n_failed, round(mean(mc$estimates$n_obs)), paste(r$tl$inputs, collapse = ", "), r$tl$fixed,
+        paste(r$norm, collapse = "+"), if (isTRUE(input$lasso)) "on" else "off"))
   })
   output$tab_par &lt;- renderTable({
     s &lt;- res()$mc$summary; req(s)
     data.frame(parameter = s$parameter, truth = fmt(s$truth), mean = fmt(s$mean), bias = fmt(s$bias), s.d. = fmt(s$sd), RMSE = fmt(s$rmse), check.names = FALSE)
   })
   output$tab_reps &lt;- renderTable({
-    e &lt;- res()$mc$estimates; req(e)
-    data.frame(rep = e$rep, a_LL = fmt(e$a_LL), a_LE = fmt(e$a_LE), a_EE = fmt(e$a_EE), a_LM = fmt(e$a_LM), a_EM = fmt(e$a_EM), a_MM = fmt(e$a_MM),
-               phi = fmt(e$phi_w, 3), `cor rho_LE` = fmt(e$cor_rho_LE, 3), `cor mu` = fmt(e$cor_mu, 3), kept = e$n_curv, J = fmt(e$J, 1), check.names = FALSE)
-  })
-  output$p_rhoLE &lt;- renderPlot({
-    f &lt;- res()$fit; req(f)
-    d &lt;- f$data; d &lt;- d[is.finite(d$rho_LE_hat), ]
+    r &lt;- res(); e &lt;- r$mc$estimates; req(e)
+    curv &lt;- r$fit$layout$curv; if (is.null(curv)) curv &lt;- par_layout(c(r$tl$inputs, r$tl$fixed))$curv
+    out &lt;- data.frame(rep = e$rep)
+    for (cv in curv) out[[cv]] &lt;- fmt(e[[cv]])
+    out$phi &lt;- fmt(e$phi_w, 3)
+    for (pr in r$mc$pairs) out[[paste0("cor rho_", pr)]] &lt;- fmt(e[[paste0("cor_rho_", pr)]], 3)
+    out$`cor mu` &lt;- fmt(e$cor_mu, 3); out$kept &lt;- e$n_curv; out$J &lt;- fmt(e$J, 1)
+    names(out) &lt;- sub("^a_", "a_", names(out)); out
+  }, check.names = FALSE)
+  output$p_rho &lt;- renderPlot({
+    r &lt;- res(); f &lt;- r$fit; req(f); v &lt;- f$inputs
+    pr &lt;- if (!is.null(input$plot_pair) &amp;&amp; input$plot_pair %in% as.vector(outer(v, v, function(z, o) pname(z, o, v)))) input$plot_pair else pname(v[1], v[2], v)
+    d &lt;- f$data; h &lt;- d[[paste0("rho_", pr, "_hat")]]; tr &lt;- d[[paste0("rho_", pr)]]
+    ok &lt;- is.finite(h) &amp; is.finite(tr)
     par(mar = c(4, 4, 1, 1))
-    plot(d$rho_LE, d$rho_LE_hat, pch = 16, col = adjustcolor("#1b4f72", 0.4), xlab = "true rho_LE", ylab = "estimated rho_LE")
+    plot(tr[ok], h[ok], pch = 16, col = adjustcolor("#1b4f72", 0.4), xlab = paste("true rho_", pr, sep = ""), ylab = paste("estimated rho_", pr, sep = ""))
     abline(0, 1, col = "#c0392b", lwd = 2)
   })
   output$p_mu &lt;- renderPlot({
@@ -307,12 +350,13 @@ server &lt;- function(input, output, session) {
     abline(0, 1, col = "#c0392b", lwd = 2)
   })
   output$tab_panel &lt;- renderTable({
-    p &lt;- res()$panel; req(p)
-    q &lt;- function(x) stats::quantile(x, c(.1, .5, .9))
-    data.frame(variable = c("labour share", "energy share", "materials share", "markup", "rho_LL", "rho_LE"),
-               p10 = fmt(c(q(p$SL)[1], q(p$SE)[1], q(p$SM)[1], q(p$mu)[1], q(p$rho_LL)[1], q(p$rho_LE)[1]), 3),
-               median = fmt(c(q(p$SL)[2], q(p$SE)[2], q(p$SM)[2], q(p$mu)[2], q(p$rho_LL)[2], q(p$rho_LE)[2]), 3),
-               p90 = fmt(c(q(p$SL)[3], q(p$SE)[3], q(p$SM)[3], q(p$mu)[3], q(p$rho_LL)[3], q(p$rho_LE)[3]), 3))
+    r &lt;- res(); p &lt;- r$panel; req(p); v &lt;- r$tl$inputs
+    q &lt;- function(x) stats::quantile(x, c(.1, .5, .9), na.rm = TRUE)
+    vars &lt;- c(stats::setNames(paste0("S", v), paste(v, "share")), markup = "mu",
+              stats::setNames(paste0("rho_", pname(v, v, v)), paste0("rho_", pname(v, v, v))),
+              stats::setNames(paste0("rho_", pname(v[1], v[2], v)), paste0("rho_", pname(v[1], v[2], v))))
+    Q &lt;- sapply(vars, function(cn) q(p[[cn]]))
+    data.frame(variable = names(vars), p10 = fmt(Q[1, ], 3), median = fmt(Q[2, ], 3), p90 = fmt(Q[3, ], 3))
   })
 }
 
@@ -328,11 +372,6 @@ ginv_ &lt;- function(X, tol = sqrt(.Machine$double.eps)) {
   s$v[, pos, drop = FALSE] %*% ((1 / s$d[pos]) * t(s$u[, pos, drop = FALSE]))
 }
 
-.fac &lt;- c("L", "E", "M", "K")
-.pairs &lt;- t(utils::combn(4, 2))
-.pair_names &lt;- paste0("a_", .fac[.pairs[, 1]], .fac[.pairs[, 2]])
-.par_names_full &lt;- c("a_n", paste0("a_", .fac, .fac), .pair_names)   # 1 + 4 + 6 = 11
-
 # lag within a (sorted) group
 lag_within &lt;- function(x, g, n = 1) {
   out &lt;- c(rep(NA, n), x[seq_len(length(x) - n)])
@@ -341,44 +380,85 @@ lag_within &lt;- function(x, g, n = 1) {
   out
 }
 
-# design matrix for one normaliser: columns a_n, a_zz (4), a_zo (6)
-design_full &lt;- function(X, lhs, n, xbar = rep(0, 4)) {
-  N &lt;- nrow(X); Z &lt;- matrix(0, N, 11, dimnames = list(NULL, .par_names_full))
+# the parameter layout for a set of labels fac = c(variable inputs, fixed input)
+par_layout &lt;- function(fac) {
+  nF &lt;- length(fac); nV &lt;- nF - 1
+  pairs &lt;- t(utils::combn(nF, 2))
+  pair_names &lt;- paste0("a_", pname(fac[pairs[, 1]], fac[pairs[, 2]], fac))
+  diag_names &lt;- paste0("a_", pname(fac, fac, fac))
+  full &lt;- c("a_n", diag_names, pair_names)                      # one design-matrix layout per equation
+  vpairs &lt;- pairs[pairs[, 1] &lt;= nV &amp; pairs[, 2] &lt;= nV, , drop = FALSE]
+  curv &lt;- c(diag_names[1:nV], paste0("a_", pname(fac[vpairs[, 1]], fac[vpairs[, 2]], fac)))   # free curvature terms
+  list(fac = fac, nF = nF, nV = nV, pairs = pairs, pair_names = pair_names, diag_names = diag_names,
+       full = full, curv = curv)
+}
+
+# design matrix for one normaliser: columns a_n, a_zz (nF), a_zo (nF choose 2)
+design_full &lt;- function(X, lhs, n, lay, xbar = rep(0, lay$nF)) {
+  N &lt;- nrow(X); Z &lt;- matrix(0, N, length(lay$full), dimnames = list(NULL, lay$full))
   Xc &lt;- sweep(X, 2, xbar)
   Z[, "a_n"] &lt;- lhs
-  for (z in 1:4) Z[, paste0("a_", .fac[z], .fac[z])] &lt;- 0.5 * X[, z]^2 + (z == n) * lhs * Xc[, z]
-  for (p in seq_len(nrow(.pairs))) {
-    z &lt;- .pairs[p, 1]; o &lt;- .pairs[p, 2]
-    Z[, .pair_names[p]] &lt;- X[, z] * X[, o] + (z == n) * lhs * Xc[, o] + (o == n) * lhs * Xc[, z]
+  for (z in seq_len(lay$nF)) Z[, lay$diag_names[z]] &lt;- 0.5 * X[, z]^2 + (z == n) * lhs * Xc[, z]
+  for (p in seq_len(nrow(lay$pairs))) {
+    z &lt;- lay$pairs[p, 1]; o &lt;- lay$pairs[p, 2]
+    Z[, lay$pair_names[p]] &lt;- X[, z] * X[, o] + (z == n) * lhs * Xc[, o] + (o == n) * lhs * Xc[, z]
   }
   Z
 }
 
-par_names_sys &lt;- function(norm) c(paste0("a_", norm), .par_names_full[-1])
+par_names_sys &lt;- function(norm, lay) c(paste0("a_", norm), lay$full[-1])
 
-# homogeneity: rows of A sum to zero; free parameters a_n (one per equation) and the six V-block terms
-homog_map &lt;- function(norm) {
-  full &lt;- par_names_sys(norm); free &lt;- c(paste0("a_", norm), "a_LL", "a_LE", "a_LM", "a_EE", "a_EM", "a_MM")
+# homogeneity: rows of A sum to zero; free parameters a_n (one per equation) and the variable-input block
+homog_map &lt;- function(norm, lay) {
+  full &lt;- par_names_sys(norm, lay); free &lt;- c(paste0("a_", norm), lay$curv)
   H &lt;- matrix(0, length(full), length(free), dimnames = list(full, free))
   for (f in free) H[f, f] &lt;- 1
-  H["a_LK", c("a_LL", "a_LE", "a_LM")] &lt;- -1
-  H["a_EK", c("a_LE", "a_EE", "a_EM")] &lt;- -1
-  H["a_MK", c("a_LM", "a_EM", "a_MM")] &lt;- -1
-  H["a_KK", ] &lt;- -(H["a_LK", ] + H["a_EK", ] + H["a_MK", ])
+  fac &lt;- lay$fac; nV &lt;- lay$nV; K &lt;- fac[lay$nF]
+  for (z in seq_len(nV)) {
+    row_terms &lt;- sapply(seq_len(nV), function(o) paste0("a_", pname(fac[min(z, o)], fac[max(z, o)], fac)))
+    H[paste0("a_", pname(fac[z], K, fac)), row_terms] &lt;- -1
+  }
+  H[paste0("a_", pname(K, K, fac)), ] &lt;- -colSums(H[paste0("a_", pname(fac[1:nV], K, fac)), , drop = FALSE])
   H
 }
 
-A_from_theta &lt;- function(theta) {
-  A &lt;- matrix(0, 4, 4, dimnames = list(.fac, .fac))
-  for (z in 1:4) A[z, z] &lt;- theta[paste0("a_", .fac[z], .fac[z])]
-  for (p in seq_len(nrow(.pairs))) A[.pairs[p, 1], .pairs[p, 2]] &lt;- A[.pairs[p, 2], .pairs[p, 1]] &lt;- theta[.pair_names[p]]
+A_from_theta &lt;- function(theta, lay) {
+  fac &lt;- lay$fac; A &lt;- matrix(0, lay$nF, lay$nF, dimnames = list(fac, fac))
+  for (z in seq_len(lay$nF)) A[z, z] &lt;- theta[lay$diag_names[z]]
+  for (p in seq_len(nrow(lay$pairs))) A[lay$pairs[p, 1], lay$pairs[p, 2]] &lt;- A[lay$pairs[p, 2], lay$pairs[p, 1]] &lt;- theta[lay$pair_names[p]]
   A
 }
 
 # firm-level elasticity matrix from shares and alpha/mu
 rho_from_shares &lt;- function(S, AoverMu) {
-  Phi &lt;- outer(1:3, 1:3, function(z, o) S[o]) + AoverMu / S - diag(3)
-  tryCatch(solve(Phi), error = function(e) matrix(NA_real_, 3, 3))
+  nV &lt;- length(S)
+  Phi &lt;- outer(seq_len(nV), seq_len(nV), function(z, o) S[o]) + AoverMu / S - diag(nV)
+  tryCatch(solve(Phi), error = function(e) matrix(NA_real_, nV, nV))
+}
+
+# column names for the data: x (log quantity), bill, k, by label
+resolve_cols &lt;- function(inputs, fixed, x, bill, k, r) {
+  xs &lt;- fill_cols(x, inputs, tolower(inputs), "x")
+  bs &lt;- fill_cols(bill, inputs, paste0(tolower(inputs), "e"), "bill")
+  kk &lt;- if (is.null(k)) tolower(fixed) else k
+  list(x = xs, bill = bs, k = kk, r = r)
+}
+fill_cols &lt;- function(v, labels, default, what) {
+  if (is.null(v)) return(stats::setNames(default, labels))
+  if (is.null(names(v))) { if (length(v) != length(labels)) stop(what, ": give one column per variable input"); return(stats::setNames(v, labels)) }
+  out &lt;- stats::setNames(default, labels); out[names(v)] &lt;- v; out
+}
+
+# firm-level elasticity matrices for every row -&gt; matrix with one column per (z, o) pair
+rho_rows &lt;- function(Sm, X, A_V, Sn, g, lay) {
+  nV &lt;- lay$nV; fac &lt;- lay$fac
+  nms &lt;- as.vector(t(outer(fac[1:nV], fac[1:nV], function(z, o) paste0("rho_", pname(z, o, fac), "_hat"))))
+  out &lt;- t(sapply(seq_len(nrow(Sm)), function(i) {
+    if (!is.finite(g[i]) || g[i] &lt;= 0) return(rep(NA_real_, nV * nV))
+    as.vector(t(rho_from_shares(Sm[i, ], A_V * Sn[i] / g[i])))
+  }))
+  colnames(out) &lt;- nms
+  out
 }
 
 # ---- the estimator ------------------------------------------------------------------------------
@@ -389,18 +469,19 @@ rho_from_shares &lt;- function(S, AoverMu) {
 #' productivity from a firm panel, without estimating output elasticities or a markup: the
 #' first-order conditions for the variable inputs replace the first-order coefficients by observed
 #' revenue shares and, applied once more, remove the firm-specific markup. What remains is a
-#' regression of log capital on observed transformations of revenue, shares and log inputs,
+#' regression of the log quasi-fixed input on observed transformations of revenue, shares and log
+#' inputs,
 #' \deqn{\Gamma^n_{it}\Big(\tfrac{\alpha_n}{\gamma}+\sum_o\tfrac{\alpha_{no}}{\gamma}x_{o,it}\Big)
 #'   = k_{it} - \tfrac12\sum_z\tfrac{\alpha_{zz}}{\gamma}x_{z,it}^2 - \sum_{z&lt;o}\tfrac{\alpha_{zo}}{\gamma}x_{z,it}x_{o,it} + \tfrac{\omega_{it}}{\gamma},}
 #' with \eqn{\Gamma^n_{it} = [r_{it} - \sum_{z\in V} S_{z,it}(x_{z,it}-k_{it})]/S_{n,it}} for a
 #' normalising variable input \eqn{n}. Productivity is AR(1), \eqn{\omega_{it}=\varphi\omega_{it-1}+\xi_{it}},
-#' and after quasi-differencing the lagged right-hand-side variables and pre-determined capital are
-#' the instruments. The parameters are linear for given \eqn{\varphi}, which is found by a
-#' one-dimensional search; two-step GMM with standard errors clustered by firm. Each normaliser in
-#' \code{norm} gives one equation; several are stacked into one system sharing the curvature.
-#' Optionally a lasso-type penalty (Caner 2009) on the six curvature terms, with the penalty chosen
-#' by a GMM-BIC (Andrews and Lu 2001), decides which terms the data support; the rest are refit by
-#' plain GMM (post-lasso).
+#' and after quasi-differencing the lagged right-hand-side variables and the pre-determined
+#' quasi-fixed input are the instruments. The parameters are linear for given \eqn{\varphi}, which is
+#' found by a one-dimensional search; two-step GMM with standard errors clustered by firm. Each
+#' normaliser in \code{norm} gives one equation; several are stacked into one system sharing the
+#' curvature. Optionally a lasso-type penalty (Caner 2009) on the curvature terms, with the penalty
+#' chosen by a GMM-BIC (Andrews and Lu 2001), decides which terms the data support; the rest are
+#' refit by plain GMM (post-lasso).
 #'
 #' Afterwards the same first-order conditions give each firm-year's markup over marginal cost
 #' (up to returns to scale), \eqn{\mu_{it}/\gamma = (\partial q/\partial x_n)/(\gamma S_{n,it})}, and
@@ -408,32 +489,51 @@ rho_from_shares &lt;- function(S, AoverMu) {
 #' \eqn{\rho_{it} = \Phi_{it}^{-1}} with \eqn{\Phi_{zo} = S_o + \alpha_{zo}/(\mu S_z) - 1[z=o]}; \eqn{\gamma}
 #' cancels in \eqn{\alpha_{zo}/\mu}, so the elasticities do not depend on returns to scale.
 #'
-#' @param df a data frame with one row per firm-year and columns \code{id}, \code{year}, log revenue
-#'   \code{r}, log inputs \code{l, e, m, k} (labour, energy, materials, capital) and the wage, energy
-#'   and materials bills \code{le, ee, me} in the same money units as revenue.
-#' @param norm normalising input(s): any of \code{"L", "E", "M"}; several are stacked.
+#' The estimator is written for any number \eqn{n_V \ge 2} of variable inputs and one quasi-fixed
+#' input, with any labels: the inputs need a quantity and a bill each period and the quasi-fixed
+#' input a quantity. The application it was built for is labour, energy and materials with capital
+#' quasi-fixed, which are the defaults.
+#'
+#' @section Names: with labels \code{inputs = c("L", "E", "M")} and \code{fixed = "K"}, the data
+#'   columns are by default \code{l, e, m, k} (log quantities) and \code{le, ee, me} (bills), i.e.
+#'   \code{tolower(label)} and \code{tolower(label)} followed by \code{"e"}; \code{x}, \code{bill} and
+#'   \code{k} name other columns. Parameters are \code{a_LL, a_LE, ...}, and the firm-level outputs
+#'   \code{rho_LL_hat, rho_LE_hat, ...} (all \eqn{n_V^2} entries of the matrix). With multi-letter
+#'   labels the pair is written \code{a_Lab_Ene}, \code{rho_Lab_Ene_hat}.
+#'
+#' @param df a data frame with one row per firm-year and columns \code{id}, \code{time}, log revenue
+#'   \code{r}, the log quantities of the variable inputs and of the quasi-fixed input, and the bills
+#'   of the variable inputs in the same money units as revenue.
+#' @param inputs labels of the variable inputs (at least two).
+#' @param fixed label of the quasi-fixed input.
+#' @param norm normalising input(s): labels from \code{inputs}; several are stacked. Default: all.
+#' @param x,bill named character vectors mapping input labels to the columns holding log quantities
+#'   and bills (defaults as in the Names section).
+#' @param k,r column names of the log quasi-fixed input (default \code{tolower(fixed)}) and log revenue.
 #' @param homog impose homogeneity (rows of the curvature matrix sum to zero).
-#' @param year_fe year dummies in each equation.
+#' @param year_fe time dummies in each equation.
 #' @param phi_range search range for the persistence of productivity; the upper bound stays below 1,
-#'   where a degenerate solution (all curvature zero) fits exactly when capital is smooth within firms.
-#' @param max_gap longest gap, in years, between a firm-year and its previous observation (rows with a
-#'   gap of \code{s} years use \eqn{\varphi^s}).
+#'   where a degenerate solution (all curvature zero) fits exactly when the quasi-fixed input is
+#'   smooth within firms.
+#' @param max_gap longest gap, in periods, between a firm-year and its previous observation (rows
+#'   with a gap of \code{s} periods use \eqn{\varphi^s}).
 #' @param share_lambda fraction (in logs) of a firm's permanent difference in its input shares that is
 #'   read as technology rather than markup: \eqn{\Gamma^n} and the markup are multiplied by the firm's
 #'   mean share to the power \code{share_lambda}. 0 is one technology per sector.
 #' @param share_weights weight each firm's rows by its mean share of the normaliser relative to the
 #'   median (a firm constant, so the moment conditions are unchanged).
 #' @param lasso \code{"off"}, \code{"bic"}, or a numeric penalty.
-#' @param concave_min with the lasso: a candidate is admissible only if \eqn{\rho_{LL}&lt;0} for at least
-#'   this share of firm-years and the employment-weighted \eqn{\rho_{LE}} is negative; 0 switches the
-#'   check off.
+#' @param concave_min with the lasso: a candidate is admissible only if every own-price elasticity
+#'   is negative for at least this share of firm-years; 0 switches the check off.
+#' @param cross_sign with the lasso, optional: required signs of quantity-weighted mean cross-price
+#'   elasticities, a named vector such as \code{c(LE = -1)} (labour and energy complements).
 #' @param gmm_iter further weight-matrix updates after the two-step estimate.
-#' @param id,time column names of the firm and year identifiers.
+#' @param id,time column names of the firm and period identifiers.
 #' @return An object of class \code{translog_fit}: \code{theta} (the full parameter vector, divided by
 #'   \eqn{\gamma}), \code{A} (the curvature matrix), \code{coef} and \code{se} (free parameters incl.
 #'   \code{phi_w}), \code{phi_w}, \code{J} (Hansen statistic), \code{n_obs}, \code{n_firms}, \code{n_inst},
-#'   \code{data} (the estimation sample with firm-level \code{mu_over_gamma_hat} and
-#'   \code{rho_*_hat}), and the settings.
+#'   \code{data} (the estimation sample with the shares, firm-level \code{mu_over_gamma_hat} and
+#'   \code{rho_*_hat}), the labels and the settings.
 #' @references
 #' Caner, M. (2009). Lasso-type GMM estimator. \emph{Econometric Theory} 25, 270-290.
 #' Andrews, D.W.K. and Lu, B. (2001). Consistent model and moment selection procedures for GMM
@@ -441,57 +541,77 @@ rho_from_shares &lt;- function(S, AoverMu) {
 #' @examples
 #' tl &lt;- translog_tech_ces(rho_ces = -0.3, A_override = list(LE = -0.01))
 #' p &lt;- simulate_translog_panel(N = 150, years = 2015:2021, tl = tl, seed = 2)
-#' fit &lt;- translog_gmm(p, norm = c("E", "M", "L"))
+#' fit &lt;- translog_gmm(p)                       # inputs L, E, M; fixed K; all three equations
 #' fit
 #' round(fit$A, 4); round(attr(p, "tl")$A, 4)
+#'
+#' # other inputs and labels: four variable inputs, with services
+#' tl4 &lt;- translog_tech_ces(c(Lab = .25, Ene = .05, Mat = .35, Srv = .15, Cap = .2), rho_ces = -0.3)
+#' p4 &lt;- simulate_translog_panel(N = 150, years = 2015:2021, tl = tl4, sd_w_fe = c(Ene = 1), seed = 2)
+#' fit4 &lt;- translog_gmm(p4, inputs = c("Lab", "Ene", "Mat", "Srv"), fixed = "Cap")
+#' round(fit4$A, 4)
 #' @export
-translog_gmm &lt;- function(df, norm = "E", homog = TRUE, year_fe = TRUE, phi_range = c(-0.5, 0.95),
+translog_gmm &lt;- function(df, inputs = c("L", "E", "M"), fixed = "K", norm = inputs, x = NULL, bill = NULL,
+                         k = NULL, r = "r", homog = TRUE, year_fe = TRUE, phi_range = c(-0.5, 0.95),
                          max_gap = 1, share_lambda = 0, share_weights = FALSE, lasso = "off",
-                         concave_min = 0.667, gmm_iter = 0, id = "id", time = "year") {
-  stopifnot(all(norm %in% c("L", "E", "M")))
-  need &lt;- c(id, time, "r", "l", "e", "m", "k", "le", "ee", "me")
+                         concave_min = 0.667, cross_sign = NULL, gmm_iter = 0, id = "id", time = "year") {
+  inputs &lt;- as.character(inputs); fixed &lt;- as.character(fixed)
+  if (length(inputs) &lt; 2 || length(fixed) != 1) stop("at least two variable inputs and one quasi-fixed input")
+  fac &lt;- input_labels(stats::setNames(rep(1, length(inputs) + 1), c(inputs, fixed)))
+  lay &lt;- par_layout(fac); nV &lt;- lay$nV; nF &lt;- lay$nF
+  if (!all(norm %in% inputs)) stop("norm must be labels from inputs")
+  cols &lt;- resolve_cols(inputs, fixed, x, bill, k, r)
+  need &lt;- c(id, time, cols$r, cols$x, cols$k, cols$bill)
   miss &lt;- setdiff(need, names(df)); if (length(miss)) stop("missing columns: ", paste(miss, collapse = ", "))
-  n_idx &lt;- match(norm, .fac); nE &lt;- length(norm)
+  n_idx &lt;- match(norm, fac); nE &lt;- length(norm)
   d &lt;- as.data.frame(df)
   d$id &lt;- d[[id]]; d$time &lt;- d[[time]]
   d &lt;- d[order(d$id, d$time), ]
-  # centre every log at the sample mean (the estimator is then invariant to units; see the paper)
-  xbar &lt;- colMeans(d[, c("l", "e", "m", "k", "r")])
-  R &lt;- exp(d$r)
-  d$l &lt;- d$l - xbar[1]; d$e &lt;- d$e - xbar[2]; d$m &lt;- d$m - xbar[3]; d$k &lt;- d$k - xbar[4]; d$r &lt;- d$r - xbar[5]
-  d$SL &lt;- d$le / R; d$SE &lt;- d$ee / R; d$SM &lt;- d$me / R
-  d$LHS &lt;- d$r - d$SL * (d$l - d$k) - d$SE * (d$e - d$k) - d$SM * (d$m - d$k)
+  # working copies of the logs, centred at the sample mean (the estimator is then invariant to units)
+  xcols &lt;- c(cols$x, cols$k); Xraw &lt;- as.matrix(d[, xcols]); colnames(Xraw) &lt;- fac
+  xbar &lt;- c(colMeans(Xraw), r = mean(d[[cols$r]]))
+  X &lt;- sweep(Xraw, 2, xbar[1:nF]); rr &lt;- d[[cols$r]] - xbar["r"]
+  R &lt;- exp(d[[cols$r]])
+  Snames &lt;- paste0("S", inputs)
+  for (j in seq_len(nV)) d[[Snames[j]]] &lt;- d[[cols$bill[j]]] / R
+  Sm &lt;- as.matrix(d[, Snames])
+  LHS &lt;- rr - rowSums(Sm * (X[, 1:nV, drop = FALSE] - X[, nF]))
   fm &lt;- share_lambda
-  for (s in c("SL", "SE", "SM")) d[[paste0("fm", s)]] &lt;- stats::ave(d[[s]], d$id)
-  d$lhsL &lt;- d$LHS / d$SL * d$fmSL^fm; d$lhsE &lt;- d$LHS / d$SE * d$fmSE^fm; d$lhsM &lt;- d$LHS / d$SM * d$fmSM^fm
-  for (v in c("lhsL", "lhsE", "lhsM", "l", "e", "m", "k")) d[[paste0("L1", v)]] &lt;- lag_within(d[[v]], d$id)
-  d$gap &lt;- d$time - lag_within(d$time, d$id)
-  d &lt;- d[!is.na(d$L1lhsM) &amp; d$gap &gt;= 1 &amp; d$gap &lt;= max_gap, ]
+  fmS &lt;- apply(Sm, 2, function(s) stats::ave(s, d$id)); colnames(fmS) &lt;- Snames
+  lhs &lt;- sapply(seq_len(nE), function(j) LHS / Sm[, n_idx[j]] * fmS[, n_idx[j]]^fm)
+  lhs &lt;- matrix(lhs, ncol = nE)
+  L1lhs &lt;- apply(lhs, 2, lag_within, g = d$id); L1lhs &lt;- matrix(L1lhs, ncol = nE)
+  LX &lt;- apply(X, 2, lag_within, g = d$id); LX &lt;- matrix(LX, ncol = nF, dimnames = list(NULL, fac))
+  gap &lt;- d$time - lag_within(d$time, d$id)
+  use &lt;- !is.na(L1lhs[, 1]) &amp; !is.na(gap) &amp; gap &gt;= 1 &amp; gap &lt;= max_gap &amp; apply(is.finite(lhs), 1, all) &amp; apply(is.finite(L1lhs), 1, all)
+  d &lt;- d[use, ]; X &lt;- X[use, , drop = FALSE]; LX &lt;- LX[use, , drop = FALSE]; Sm &lt;- Sm[use, , drop = FALSE]
+  fmS &lt;- fmS[use, , drop = FALSE]; lhs &lt;- lhs[use, , drop = FALSE]; L1lhs &lt;- L1lhs[use, , drop = FALSE]; gap &lt;- gap[use]
   if (nrow(d) &lt; 30) stop("too few usable firm-years (", nrow(d), ")")
-  X &lt;- as.matrix(d[, c("l", "e", "m", "k")]); LX &lt;- as.matrix(d[, c("L1l", "L1e", "L1m", "L1k")])
   N &lt;- nrow(d); cl &lt;- d$id
-  yk &lt;- X[, 4]; Lyk &lt;- LX[, 4]
+  yk &lt;- X[, nF]; Lyk &lt;- LX[, nF]
   Dn &lt;- if (year_fe &amp;&amp; length(unique(d$time)) &gt; 1) stats::model.matrix(~ factor(d$time)) else matrix(1, N, 1)
-  LXc &lt;- LX; kc &lt;- yk
-  # instruments: year dummies, lagged lhs (filled per equation), lagged inputs, capital and its products, squares, cross-products
-  Wn &lt;- cbind(Dn, NA, LXc, kc, kc * LXc[, 1:3], kc^2, LXc[, 1:3]^2, LXc[, 1] * LXc[, 2], LXc[, 1] * LXc[, 3],
-              LXc[, 2] * LXc[, 3], LXc[, 4]^2, LXc[, 4] * LXc[, 1:3]); i_lhs &lt;- ncol(Dn) + 1
-  Zs &lt;- LZs &lt;- Ds &lt;- Ws &lt;- list(); nZ &lt;- length(par_names_sys(norm))
-  put &lt;- function(Zf, j) { Z &lt;- matrix(0, N, nZ, dimnames = list(NULL, par_names_sys(norm))); Z[, paste0("a_", norm[j])] &lt;- Zf[, "a_n"]; Z[, .par_names_full[-1]] &lt;- Zf[, -1]; Z }
+  LV &lt;- LX[, 1:nV, drop = FALSE]; kc &lt;- yk
+  # instruments: time dummies, lagged lhs (filled per equation), lagged inputs, the quasi-fixed input
+  # and its products, squares, cross-products
+  vp &lt;- t(utils::combn(nV, 2))
+  Wn &lt;- cbind(Dn, NA, LX, kc, kc * LV, kc^2, LV^2, LV[, vp[, 1], drop = FALSE] * LV[, vp[, 2], drop = FALSE],
+              LX[, nF]^2, LX[, nF] * LV); i_lhs &lt;- ncol(Dn) + 1
+  pn &lt;- par_names_sys(norm, lay); nZ &lt;- length(pn)
+  Zs &lt;- LZs &lt;- Ds &lt;- Ws &lt;- list()
+  put &lt;- function(Zf, j) { Z &lt;- matrix(0, N, nZ, dimnames = list(NULL, pn)); Z[, paste0("a_", norm[j])] &lt;- Zf[, "a_n"]; Z[, lay$full[-1]] &lt;- Zf[, -1]; Z }
   for (j in seq_len(nE)) {
-    lhs &lt;- d[[paste0("lhs", norm[j])]]; L1lhs &lt;- d[[paste0("L1lhs", norm[j])]]
-    Zs[[j]] &lt;- put(design_full(X, lhs, n_idx[j]), j); LZs[[j]] &lt;- put(design_full(LX, L1lhs, n_idx[j]), j)
+    Zs[[j]] &lt;- put(design_full(X, lhs[, j], n_idx[j], lay), j); LZs[[j]] &lt;- put(design_full(LX, L1lhs[, j], n_idx[j], lay), j)
     Dj &lt;- matrix(0, N, nE * ncol(Dn)); Dj[, (j - 1) * ncol(Dn) + seq_len(ncol(Dn))] &lt;- Dn; Ds[[j]] &lt;- Dj
-    Wj &lt;- Wn; Wj[, i_lhs] &lt;- L1lhs
+    Wj &lt;- Wn; Wj[, i_lhs] &lt;- L1lhs[, j]
     Wb &lt;- matrix(0, N, nE * ncol(Wn)); Wb[, (j - 1) * ncol(Wn) + seq_len(ncol(Wn))] &lt;- Wj; Ws[[j]] &lt;- Wb
   }
   Z &lt;- do.call(rbind, Zs); LZ &lt;- do.call(rbind, LZs); D &lt;- do.call(rbind, Ds); W &lt;- do.call(rbind, Ws)
   w_sd &lt;- apply(W, 2, stats::sd); w_sd[!is.finite(w_sd) | w_sd == 0] &lt;- 1; W &lt;- sweep(W, 2, w_sd, "/")
   qrW &lt;- qr(W); if (qrW$rank &lt; ncol(W)) W &lt;- W[, sort(qrW$pivot[seq_len(qrW$rank)]), drop = FALSE]
-  yks &lt;- rep(yk, nE); Lyks &lt;- rep(Lyk, nE); cls &lt;- rep(cl, nE); gaps &lt;- rep(d$gap, nE)
-  if (homog) { H &lt;- homog_map(norm); Z &lt;- Z %*% H; LZ &lt;- LZ %*% H }
+  yks &lt;- rep(yk, nE); Lyks &lt;- rep(Lyk, nE); cls &lt;- rep(cl, nE); gaps &lt;- rep(gap, nE)
+  if (homog) { H &lt;- homog_map(norm, lay); Z &lt;- Z %*% H; LZ &lt;- LZ %*% H }
   if (share_weights) {
-    ws &lt;- unlist(lapply(seq_len(nE), function(j) { s &lt;- d[[paste0("fmS", norm[j])]]; s / stats::median(s) }))
+    ws &lt;- unlist(lapply(seq_len(nE), function(j) { s &lt;- fmS[, n_idx[j]]; s / stats::median(s) }))
     Z &lt;- Z * ws; LZ &lt;- LZ * ws; D &lt;- D * ws; yks &lt;- yks * ws; Lyks &lt;- Lyks * ws
   }
   nb &lt;- ncol(Z); keep &lt;- seq_len(nb)
@@ -525,7 +645,14 @@ translog_gmm &lt;- function(df, norm = "E", homog = TRUE, year_fe = TRUE, phi_ra
   }
   f2 &lt;- two_step(keep)
   lasso_lambda &lt;- NA_real_
-  pen &lt;- grepl("^a_[LEMK][LEMK]$", colnames(Z))
+  pen &lt;- colnames(Z) %in% lay$curv
+  # firm-level elasticities implied by a candidate parameter vector (for the admissibility check)
+  theta_of &lt;- function(bf) { th &lt;- if (homog) drop(homog_map(norm, lay) %*% bf) else bf; names(th) &lt;- pn; th }
+  rho_of &lt;- function(th) {
+    A_ &lt;- A_from_theta(th, lay)
+    g &lt;- (th[paste0("a_", norm[1])] + drop(X %*% A_[n_idx[1], ])) * fmS[, n_idx[1]]^fm
+    rho_rows(Sm, X, A_[1:nV, 1:nV, drop = FALSE], Sm[, n_idx[1]], g, lay)
+  }
   if (!identical(lasso, "off") &amp;&amp; !is.null(lasso)) {
     penv &lt;- c(pen, rep(FALSE, ncol(D)))
     Xs &lt;- f2$Xr
@@ -553,28 +680,24 @@ translog_gmm &lt;- function(df, norm = "E", homog = TRUE, year_fe = TRUE, phi_ra
     if (identical(lasso, "bic")) {
       cands &lt;- unique(c(unique(sel), list(which(!pen))))
       n_f &lt;- length(unique(cl))
-      Sm &lt;- as.matrix(d[, c("SL", "SE", "SM")]); Sn &lt;- d[[paste0("S", norm[1])]]
-      concave_share &lt;- function(b_k, k) {
+      own_cols &lt;- paste0("rho_", pname(inputs, inputs, fac), "_hat")
+      admissible &lt;- function(b_k, k) {
         bf &lt;- rep(0, nb); bf[k] &lt;- b_k[seq_along(k)]
-        th &lt;- if (homog) drop(homog_map(norm) %*% bf) else bf
-        names(th) &lt;- par_names_sys(norm)
-        A4 &lt;- A_from_theta(th)
-        g &lt;- (th[paste0("a_", norm[1])] + drop(X %*% A4[n_idx[1], ])) * d[[paste0("fmS", norm[1])]]^fm
-        rr &lt;- t(sapply(seq_len(N), function(i) {
-          if (!is.finite(g[i]) || g[i] &lt;= 0) return(c(NA, NA))
-          rh &lt;- rho_from_shares(Sm[i, ], A4[1:3, 1:3] * Sn[i] / g[i])
-          c(rh[1, 1], rh[1, 2])
-        }))
-        wL &lt;- exp(X[, 1] + xbar[1])
-        if (sum(wL * rr[, 2], na.rm = TRUE) &gt;= 0) return(0)
-        mean(is.finite(rr[, 1]) &amp; rr[, 1] &lt; 0)
+        rr &lt;- rho_of(theta_of(bf))
+        for (nm in names(cross_sign)) {
+          p &lt;- split_pair(nm, inputs); col &lt;- paste0("rho_", pname(p[1], p[2], fac), "_hat")
+          wz &lt;- exp(X[, match(p[1], fac)] + xbar[match(p[1], fac)])
+          if (sign(sum(wz * rr[, col], na.rm = TRUE)) != sign(cross_sign[[nm]])) return(0)
+        }
+        own &lt;- rr[, own_cols, drop = FALSE]
+        mean(apply(own, 1, function(v) all(is.finite(v)) &amp;&amp; all(v &lt; 0)))
       }
       ok &lt;- logical(length(cands)); bic &lt;- rep(Inf, length(cands))
       for (i in seq_along(cands)) {
         k &lt;- cands[[i]]
         phi_k &lt;- stats::optimize(function(r) fit_lin(r, f2$Om, k)$J, phi_range)$minimum
         fk &lt;- fit_lin(phi_k, f2$Om, k)
-        ok[i] &lt;- concave_min &lt;= 0 || concave_share(fk$b, k) &gt;= concave_min
+        ok[i] &lt;- concave_min &lt;= 0 || admissible(fk$b, k) &gt;= concave_min
         bic[i] &lt;- fk$J + sum(pen[k]) * log(n_f)
       }
       if (any(ok)) bic[!ok] &lt;- Inf
@@ -583,7 +706,7 @@ translog_gmm &lt;- function(df, norm = "E", homog = TRUE, year_fe = TRUE, phi_ra
         if (!is.finite(bic[i])) break
         k &lt;- cands[[i]]
         fk &lt;- if (length(k) &lt; nb) two_step(k) else f2
-        if (concave_min &lt;= 0 || concave_share(fk$b, k) &gt;= concave_min || sum(pen[k]) == 0) { f_new &lt;- fk; keep &lt;- k; break }
+        if (concave_min &lt;= 0 || admissible(fk$b, k) &gt;= concave_min || sum(pen[k]) == 0) { f_new &lt;- fk; keep &lt;- k; break }
       }
       if (is.null(f_new)) { keep &lt;- which(!pen); f_new &lt;- two_step(keep) }
       f2 &lt;- f_new
@@ -604,44 +727,43 @@ translog_gmm &lt;- function(df, norm = "E", homog = TRUE, year_fe = TRUE, phi_ra
   psi &lt;- c(b_full, f2$b[-(1:nk)], phi_w = phi2)
   se &lt;- c(se_b, sv[-(1:nk)])
   names(psi) &lt;- c(colnames(Z), paste0("D", seq_len(ncol(D))), "phi_w"); names(se) &lt;- names(psi)
-  theta_full &lt;- if (homog) drop(homog_map(norm) %*% b_full) else b_full
-  names(theta_full) &lt;- par_names_sys(norm)
-  A_hat &lt;- A_from_theta(theta_full)
+  theta_full &lt;- theta_of(b_full)
+  A_hat &lt;- A_from_theta(theta_full, lay)
   # firm-level markups and elasticities on the estimation sample
   for (j in seq_len(nE)) {
     g_j &lt;- theta_full[paste0("a_", norm[j])] + drop(X %*% A_hat[n_idx[j], ])
-    d[[paste0("mu_over_gamma_hat_", norm[j])]] &lt;- g_j / d[[paste0("S", norm[j])]] * d[[paste0("fmS", norm[j])]]^fm
+    d[[paste0("mu_over_gamma_hat_", norm[j])]] &lt;- g_j / Sm[, n_idx[j]] * fmS[, n_idx[j]]^fm
   }
   d$mu_over_gamma_hat &lt;- d[[paste0("mu_over_gamma_hat_", norm[1])]]
-  g_hat &lt;- d$mu_over_gamma_hat * d[[paste0("S", norm[1])]]; Sn &lt;- d[[paste0("S", norm[1])]]
-  rho_hat &lt;- t(sapply(seq_len(N), function(i) {
-    rh &lt;- rho_from_shares(c(d$SL[i], d$SE[i], d$SM[i]), A_hat[1:3, 1:3] * Sn[i] / g_hat[i])
-    c(rho_LL_hat = rh[1, 1], rho_LE_hat = rh[1, 2], rho_LM_hat = rh[1, 3], rho_EE_hat = rh[2, 2], rho_ME_hat = rh[3, 2])
-  }))
-  d &lt;- cbind(d, rho_hat)
-  d$l &lt;- d$l + xbar[1]; d$e &lt;- d$e + xbar[2]; d$m &lt;- d$m + xbar[3]; d$k &lt;- d$k + xbar[4]; d$r &lt;- d$r + xbar[5]
-  drop_cols &lt;- c("LHS", grep("^(L1|fm|lhs)", names(d), value = TRUE), "gap")
-  d &lt;- d[, setdiff(names(d), drop_cols)]
+  g_hat &lt;- d$mu_over_gamma_hat * Sm[, n_idx[1]]
+  d &lt;- cbind(d, rho_rows(Sm, X, A_hat[1:nV, 1:nV, drop = FALSE], Sm[, n_idx[1]], g_hat, lay))
   structure(list(theta = theta_full, A = A_hat, coef = psi, se = se, phi_w = phi2, J = f2$J, n_obs = N,
                  n_firms = length(unique(cl)), n_inst = ncol(W), n_eq = nE, norm = norm, homog = homog,
+                 inputs = inputs, fixed = fixed, cols = cols, layout = lay,
                  xbar = xbar, share_lambda = share_lambda, share_weights = share_weights,
-                 lasso = lasso, lasso_lambda = lasso_lambda,
+                 lasso = lasso, lasso_lambda = lasso_lambda, n_curv_total = length(lay$curv),
                  n_curv = sum(pen[keep]), data = d, call = match.call()),
             class = "translog_fit")
 }
 
 #' @export
 print.translog_fit &lt;- function(x, digits = 4, ...) {
+  nV &lt;- length(x$inputs); fac &lt;- c(x$inputs, x$fixed)
   cat("Translog GMM with first-order conditions substituted in\n")
+  cat(sprintf("  variable inputs: %s   quasi-fixed: %s\n", paste(x$inputs, collapse = ", "), x$fixed))
   cat(sprintf("  equations: %s   firm-years: %d   firms: %d   instruments: %d   Hansen J: %.2f\n",
               paste(x$norm, collapse = "+"), x$n_obs, x$n_firms, x$n_inst, x$J))
   cat(sprintf("  productivity persistence phi: %.3f\n", x$phi_w))
-  if (!identical(x$lasso, "off")) cat(sprintf("  lasso: %d of 6 curvature terms kept\n", x$n_curv))
+  if (!identical(x$lasso, "off")) cat(sprintf("  lasso: %d of %d curvature terms kept\n", x$n_curv, x$n_curv_total))
   cat("\nCurvature (alpha_zo / gamma), variable inputs:\n")
-  print(round(x$A[1:3, 1:3], digits))
+  print(round(x$A[1:nV, 1:nV, drop = FALSE], digits))
+  own &lt;- sapply(x$inputs, function(z) stats::median(x$data[[paste0("rho_", pname(z, z, fac), "_hat")]], na.rm = TRUE))
   cat("\nFirm-level medians: mu/gamma =", round(stats::median(x$data$mu_over_gamma_hat, na.rm = TRUE), 3),
-      "  rho_LL =", round(stats::median(x$data$rho_LL_hat, na.rm = TRUE), 3),
-      "  rho_LE =", round(stats::median(x$data$rho_LE_hat, na.rm = TRUE), 4), "\n")
+      "  own-price elasticities:", paste(sprintf("%s %.3f", x$inputs, own), collapse = ", "), "\n")
+  if (nV &gt;= 2) {
+    cr &lt;- paste0("rho_", pname(x$inputs[1], x$inputs[2], fac), "_hat")
+    cat(sprintf("  median %s = %.4f\n", sub("_hat$", "", cr), stats::median(x$data[[cr]], na.rm = TRUE)))
+  }
   invisible(x)
 }
 
@@ -663,46 +785,45 @@ coef_table &lt;- function(fit) {
 #' @param fit a \code{translog_fit}.
 #' @param df a data frame with the columns used in \code{\link{translog_gmm}}.
 #' @param id column name of the firm identifier.
-#' @return \code{df} with \code{mu_over_gamma_hat} and \code{rho_*_hat} added.
+#' @return \code{df} with the shares, \code{mu_over_gamma_hat} and \code{rho_*_hat} added.
 #' @export
 predict_firm &lt;- function(fit, df, id = "id") {
-  d &lt;- as.data.frame(df)
-  R &lt;- exp(d$r); d$SL &lt;- d$le / R; d$SE &lt;- d$ee / R; d$SM &lt;- d$me / R
+  d &lt;- as.data.frame(df); cols &lt;- fit$cols; lay &lt;- fit$layout; nV &lt;- lay$nV; nF &lt;- lay$nF; fac &lt;- lay$fac
+  R &lt;- exp(d[[cols$r]])
+  Snames &lt;- paste0("S", fit$inputs)
+  for (j in seq_len(nV)) d[[Snames[j]]] &lt;- d[[cols$bill[j]]] / R
+  Sm &lt;- as.matrix(d[, Snames])
   fm &lt;- fit$share_lambda
-  for (s in c("SL", "SE", "SM")) d[[paste0("fm", s)]] &lt;- stats::ave(d[[s]], d[[id]])
-  X &lt;- as.matrix(d[, c("l", "e", "m", "k")]); Xc &lt;- sweep(X, 2, fit$xbar[1:4])
-  n &lt;- fit$norm[1]
-  g &lt;- fit$theta[paste0("a_", n)] + drop(Xc %*% fit$A[match(n, .fac), ])
-  d$mu_over_gamma_hat &lt;- g / d[[paste0("S", n)]] * d[[paste0("fmS", n)]]^fm
-  Sn &lt;- d[[paste0("S", n)]]; g_hat &lt;- d$mu_over_gamma_hat * Sn
-  rho &lt;- t(sapply(seq_len(nrow(d)), function(i) {
-    rh &lt;- rho_from_shares(c(d$SL[i], d$SE[i], d$SM[i]), fit$A[1:3, 1:3] * Sn[i] / g_hat[i])
-    c(rho_LL_hat = rh[1, 1], rho_LE_hat = rh[1, 2], rho_LM_hat = rh[1, 3], rho_EE_hat = rh[2, 2], rho_ME_hat = rh[3, 2])
-  }))
-  d &lt;- cbind(d, rho)
-  d[, setdiff(names(d), grep("^fm", names(d), value = TRUE))]
+  fmS &lt;- apply(Sm, 2, function(s) stats::ave(s, d[[id]])); fmS &lt;- matrix(fmS, ncol = nV)
+  X &lt;- as.matrix(d[, c(cols$x, cols$k)]); Xc &lt;- sweep(X, 2, fit$xbar[1:nF])
+  n &lt;- match(fit$norm[1], fac)
+  g &lt;- fit$theta[paste0("a_", fit$norm[1])] + drop(Xc %*% fit$A[n, ])
+  d$mu_over_gamma_hat &lt;- g / Sm[, n] * fmS[, n]^fm
+  g_hat &lt;- d$mu_over_gamma_hat * Sm[, n]
+  cbind(d, rho_rows(Sm, Xc, fit$A[1:nV, 1:nV, drop = FALSE], Sm[, n], g_hat, lay))
 }
 
 ## file: R/mc.R
 #' Monte Carlo check of the estimator on simulated panels
 #'
 #' Simulates \code{n_mc} panels from a known technology, estimates each with
-#' \code{\link{translog_gmm}} and compares the estimates with the truth: the six curvature terms,
-#' the persistence of productivity, and the firm-level labour-energy and own-price elasticities
-#' (compared firm-year by firm-year with the true ones from the solver).
+#' \code{\link{translog_gmm}} and compares the estimates with the truth: the curvature terms, the
+#' persistence of productivity, and selected firm-level elasticities (compared firm-year by firm-year
+#' with the true ones from the solver).
 #'
 #' @param n_mc number of replications.
 #' @param N firms per panel.
 #' @param years years of the panel.
-#' @param tl the technology.
+#' @param tl the technology; its labels are passed on to the estimator.
 #' @param norm,lasso,... passed to \code{\link{translog_gmm}}.
+#' @param pairs elasticities to report, as pair names (e.g. \code{c("LE", "LL")}); by default the
+#'   cross-price elasticity of the first two variable inputs and the own-price elasticity of the first.
 #' @param sim_args a list of further arguments for \code{\link{simulate_translog_panel}}.
 #' @param seed0 the seed of the first replication (replication \code{j} uses \code{seed0 + j}).
 #' @param progress a function called with the replication number (e.g. for a progress bar).
-#' @return A list with \code{estimates} (one row per replication: the six curvature terms,
-#'   \code{phi_w}, mean estimated and true \eqn{\rho_{LE}} and \eqn{\rho_{LL}}, the correlation of
-#'   the firm-level estimates with the truth, and the markup correlation), \code{truth}, and
-#'   \code{summary} (bias, s.d. and RMSE of each parameter).
+#' @return A list with \code{estimates} (one row per replication: the curvature terms, \code{phi_w},
+#'   mean estimated and true elasticities for each pair, their firm-level correlation with the truth,
+#'   and the markup correlation), \code{truth}, \code{pairs}, and \code{summary} (bias, s.d. and RMSE).
 #' @examples
 #' \donttest{
 #' tl &lt;- translog_tech_ces(rho_ces = -0.3, A_override = list(LE = -0.01))
@@ -710,26 +831,30 @@ predict_firm &lt;- function(fit, df, id = "id") {
 #' mc$summary
 #' }
 #' @export
-mc_translog &lt;- function(n_mc = 10, N = 300, years = 2015:2022, tl = translog_tech_ces(), norm = c("E", "M", "L"),
-                        lasso = "off", sim_args = list(), seed0 = 100, progress = NULL, ...) {
-  curv &lt;- c("a_LL", "a_LE", "a_EE", "a_LM", "a_EM", "a_MM")
-  truth &lt;- c(a_LL = tl$A[1, 1], a_LE = tl$A[1, 2], a_EE = tl$A[2, 2], a_LM = tl$A[1, 3], a_EM = tl$A[2, 3], a_MM = tl$A[3, 3],
-             phi_w = if (is.null(sim_args$phi_omega)) 0.8 else sim_args$phi_omega)
+mc_translog &lt;- function(n_mc = 10, N = 300, years = 2015:2022, tl = translog_tech_ces(), norm = tl$inputs,
+                        lasso = "off", pairs = NULL, sim_args = list(), seed0 = 100, progress = NULL, ...) {
+  fac &lt;- c(tl$inputs, tl$fixed); lay &lt;- par_layout(fac); nV &lt;- lay$nV
+  curv &lt;- lay$curv
+  truth &lt;- stats::setNames(sapply(curv, function(nm) { p &lt;- split_pair(sub("^a_", "", nm), fac); tl$A[p[1], p[2]] }), curv)
+  truth &lt;- c(truth, phi_w = if (is.null(sim_args$phi_omega)) 0.8 else sim_args$phi_omega)
+  if (is.null(pairs)) pairs &lt;- c(pname(tl$inputs[1], tl$inputs[2], fac), pname(tl$inputs[1], tl$inputs[1], fac))
+  pairs &lt;- sapply(pairs, function(nm) { p &lt;- split_pair(nm, tl$inputs); pname(p[1], p[2], fac) })
   rows &lt;- vector("list", n_mc)
   for (j in seq_len(n_mc)) {
     if (!is.null(progress)) progress(j)
     p &lt;- do.call(simulate_translog_panel, c(list(N = N, years = years, tl = tl, seed = seed0 + j), sim_args))
-    fit &lt;- tryCatch(translog_gmm(p, norm = norm, lasso = lasso, ...), error = function(e) NULL)
+    fit &lt;- tryCatch(translog_gmm(p, inputs = tl$inputs, fixed = tl$fixed, norm = norm, lasso = lasso, ...), error = function(e) NULL)
     if (is.null(fit)) { rows[[j]] &lt;- data.frame(rep = j, failed = TRUE); next }
     d &lt;- fit$data
-    rows[[j]] &lt;- data.frame(rep = j, failed = FALSE,
-      as.list(fit$theta[curv]), phi_w = fit$phi_w, n_curv = fit$n_curv,
-      rho_LE_hat = mean(d$rho_LE_hat, na.rm = TRUE), rho_LE_true = mean(d$rho_LE),
-      rho_LL_hat = mean(d$rho_LL_hat, na.rm = TRUE), rho_LL_true = mean(d$rho_LL),
-      cor_rho_LE = suppressWarnings(stats::cor(d$rho_LE_hat, d$rho_LE, use = "complete.obs")),
-      cor_rho_LL = suppressWarnings(stats::cor(d$rho_LL_hat, d$rho_LL, use = "complete.obs")),
-      cor_mu = suppressWarnings(stats::cor(d$mu_over_gamma_hat, d$mu, use = "complete.obs")),
-      n_obs = fit$n_obs, J = fit$J)
+    row &lt;- data.frame(rep = j, failed = FALSE, as.list(fit$theta[curv]), phi_w = fit$phi_w, n_curv = fit$n_curv)
+    for (pr in pairs) {
+      h &lt;- d[[paste0("rho_", pr, "_hat")]]; tr &lt;- d[[paste0("rho_", pr)]]
+      row[[paste0("rho_", pr, "_hat")]] &lt;- mean(h, na.rm = TRUE); row[[paste0("rho_", pr, "_true")]] &lt;- mean(tr)
+      row[[paste0("cor_rho_", pr)]] &lt;- suppressWarnings(stats::cor(h, tr, use = "complete.obs"))
+    }
+    row$cor_mu &lt;- suppressWarnings(stats::cor(d$mu_over_gamma_hat, d$mu, use = "complete.obs"))
+    row$n_obs &lt;- fit$n_obs; row$J &lt;- fit$J
+    rows[[j]] &lt;- row
   }
   est &lt;- do.call(rbind, lapply(rows, function(r) { if (isTRUE(r$failed)) NULL else r }))
   summ &lt;- NULL
@@ -740,26 +865,33 @@ mc_translog &lt;- function(n_mc = 10, N = 300, years = 2015:2022, tl = translog_
                        bias = sapply(pars, function(p) mean(est[[p]]) - truth[[p]]),
                        sd = sapply(pars, function(p) stats::sd(est[[p]])),
                        rmse = sapply(pars, function(p) sqrt(mean((est[[p]] - truth[[p]])^2))), row.names = NULL)
-    summ &lt;- rbind(summ, data.frame(parameter = c("mean rho_LE", "mean rho_LL"),
-                                   truth = c(mean(est$rho_LE_true), mean(est$rho_LL_true)),
-                                   mean = c(mean(est$rho_LE_hat), mean(est$rho_LL_hat)),
-                                   bias = c(mean(est$rho_LE_hat - est$rho_LE_true), mean(est$rho_LL_hat - est$rho_LL_true)),
-                                   sd = c(stats::sd(est$rho_LE_hat), stats::sd(est$rho_LL_hat)),
-                                   rmse = c(sqrt(mean((est$rho_LE_hat - est$rho_LE_true)^2)), sqrt(mean((est$rho_LL_hat - est$rho_LL_true)^2)))))
+    for (pr in pairs) {
+      h &lt;- est[[paste0("rho_", pr, "_hat")]]; tr &lt;- est[[paste0("rho_", pr, "_true")]]
+      summ &lt;- rbind(summ, data.frame(parameter = paste0("mean rho_", pr), truth = mean(tr), mean = mean(h),
+                                     bias = mean(h - tr), sd = stats::sd(h), rmse = sqrt(mean((h - tr)^2))))
+    }
   }
-  list(estimates = est, truth = truth, summary = summ, n_failed = sum(sapply(rows, function(r) isTRUE(r$failed))))
+  list(estimates = est, truth = truth, pairs = unname(pairs), summary = summ,
+       n_failed = sum(sapply(rows, function(r) isTRUE(r$failed))))
 }
 
 ## file: R/simulate.R
 #' Simulate a firm panel from a translog technology
 #'
 #' Firms differ in their markup \eqn{\mu_i}, productivity \eqn{\omega_{it}} (an AR(1)), and input
-#' prices (an aggregate path, a firm component and an idiosyncratic AR(1)). Capital is chosen one
-#' period ahead: \eqn{k_{it}} is the long-run optimum at last year's state (time to build), so that it
-#' is predetermined; the variable inputs are then chosen given \eqn{k_{it}} and this year's state.
-#' Revenue shares therefore satisfy the share identity \eqn{S_z = (\partial q/\partial x_z)/\mu_i}
-#' exactly, and the firm-level price elasticities are known, which is what makes the panel useful for
-#' checking the estimator.
+#' prices (an aggregate path, a firm component and an idiosyncratic AR(1)). The quasi-fixed input is
+#' chosen one period ahead: \eqn{k_{it}} is the long-run optimum at last year's state (time to
+#' build), so that it is predetermined; the variable inputs are then chosen given \eqn{k_{it}} and
+#' this year's state. Revenue shares therefore satisfy the share identity
+#' \eqn{S_z = (\partial q/\partial x_z)/\mu_i} exactly, and the firm-level price elasticities are
+#' known, which is what makes the panel useful for checking the estimator.
+#'
+#' Column names follow the technology's labels (see \code{\link{translog_tech}}): for an input with
+#' label \code{Z} the log quantity is \code{tolower("Z")}, the log price \code{"w"} followed by it,
+#' the bill (price times quantity) is the lower-case label followed by \code{"e"}, and the revenue
+#' share \code{"S"} followed by the label; elasticities are \code{rho_zo} (\code{rho_z_o} for
+#' multi-letter labels). With the default labels this gives \code{l, e, m, k}, \code{wl, we, wm, wk},
+#' \code{le, ee, me}, \code{SL, SE, SM} and \code{rho_LL, rho_LE, ...}.
 #'
 #' @param N number of firms.
 #' @param years the years of the panel.
@@ -768,18 +900,21 @@ mc_translog &lt;- function(n_mc = 10, N = 300, years = 2015:2022, tl = translog_
 #' @param mu_mean,mu_sd,mu_range markups are \eqn{1 + \exp(N(\mu_{mean}, \mu_{sd}))}, clipped to
 #'   \code{mu_range}.
 #' @param phi_omega,sd_omega persistence and innovation s.d. of log productivity.
-#' @param w_bar aggregate log input prices (L, E, M, K).
-#' @param sd_w_fe s.d. of the firm-specific relative price levels.
-#' @param phi_w,sd_w persistence and innovation s.d. of the idiosyncratic price components.
-#' @param e_shock a named vector of common log energy-price jumps by year, e.g. \code{c("2022" = 1)}.
+#' @param w_bar aggregate log input prices: one value, one per input, or a named vector; inputs not
+#'   named get 0 (the quasi-fixed input \code{log(0.12)}).
+#' @param sd_w_fe s.d. of the firm-specific relative price levels: one value, one per input, or a
+#'   named vector (inputs not named get 0.4). The default gives an input labelled \code{E} a s.d. of 1.
+#' @param phi_w,sd_w persistence and innovation s.d. of the idiosyncratic price components; \code{sd_w}
+#'   as \code{sd_w_fe} (inputs not named get 0.08; the default gives \code{E} 0.2 and \code{K} 0.05).
+#' @param w_shock common log price jumps by input and year, a named list of named vectors, e.g.
+#'   \code{list(E = c("2022" = 1))}.
 #' @param sd_r_target s.d. of target log revenue across firms (firm size).
-#' @param kappa speed of capital adjustment (1 = capital is last year's long-run optimum).
+#' @param kappa speed of adjustment of the quasi-fixed input (1 = last year's long-run optimum).
 #' @param seed random seed.
 #' @return A data frame with one row per firm-year: \code{id}, \code{year}, the true \code{mu} and
-#'   \code{omega}, log inputs \code{l, e, m, k}, log revenue \code{r}, log prices \code{wl, we, wm, wk},
-#'   the wage, energy and materials bills \code{le, ee, me}, revenue shares \code{SL, SE, SM} and the
-#'   true elasticities \code{rho_LL, rho_LE, rho_LM, rho_EE, rho_ME}. The technology is attached as
-#'   \code{attr(, "tl")}.
+#'   \code{omega}, log inputs, log revenue \code{r}, log prices, bills, revenue shares and the true
+#'   elasticity matrix of the variable inputs, named as described above. The technology is attached
+#'   as \code{attr(, "tl")}.
 #' @examples
 #' tl &lt;- translog_tech_ces(rho_ces = -0.3)
 #' p &lt;- simulate_translog_panel(N = 50, years = 2015:2020, tl = tl)
@@ -788,11 +923,15 @@ mc_translog &lt;- function(n_mc = 10, N = 300, years = 2015:2022, tl = translog_
 simulate_translog_panel &lt;- function(N = 400, years = 2015:2023, tl = translog_tech_ces(),
                                     mu_mean = log(0.35), mu_sd = 0.35, mu_range = c(1.12, 2.0),
                                     phi_omega = 0.8, sd_omega = 0.15,
-                                    w_bar = c(L = 0, E = 0, M = 0, K = log(0.12)),
-                                    sd_w_fe = c(L = 0.4, E = 1.0, M = 0.4, K = 0.4),
-                                    phi_w = 0.6, sd_w = c(L = 0.08, E = 0.20, M = 0.08, K = 0.05),
-                                    e_shock = NULL, sd_r_target = 1, kappa = 1, seed = 1) {
+                                    w_bar = NULL, sd_w_fe = c(E = 1.0),
+                                    phi_w = 0.6, sd_w = c(E = 0.20, K = 0.05),
+                                    w_shock = NULL, sd_r_target = 1, kappa = 1, seed = 1) {
   if (!is.null(seed)) set.seed(seed)
+  fac &lt;- c(tl$inputs, tl$fixed); nF &lt;- length(fac); nV &lt;- nF - 1; lo &lt;- tolower(fac)
+  w0 &lt;- default_w_bar(tl)
+  w_bar &lt;- if (is.null(w_bar)) w0 else { w &lt;- fill_by_label(w_bar, fac, NA, "w_bar"); w[is.na(w)] &lt;- w0[is.na(w)]; w }
+  sd_w_fe &lt;- fill_by_label(sd_w_fe, fac, 0.4, "sd_w_fe", strict = !missing(sd_w_fe))
+  sd_w &lt;- fill_by_label(sd_w, fac, 0.08, "sd_w", strict = !missing(sd_w))
   if (all(tl$center == 0)) tl &lt;- center_tech(tl, w_bar = w_bar)
   Tn &lt;- length(years)
   mu_i &lt;- pmin(pmax(1 + exp(stats::rnorm(N, mu_mean, mu_sd)), mu_range[1]), mu_range[2])
@@ -801,7 +940,7 @@ simulate_translog_panel &lt;- function(N = 400, years = 2015:2023, tl = translog
   base &lt;- sapply(mu_i, function(m) sum((al / m) * (log(al) - log(m) - w_bar - tl$center)))
   delta &lt;- -(r_target * (1 - tl$gamma / mu_i) - base) * mu_i / tl$gamma
   w_fe &lt;- w_fe + delta
-  om &lt;- matrix(NA_real_, N, Tn); w &lt;- array(NA_real_, c(N, Tn, 4))
+  om &lt;- matrix(NA_real_, N, Tn); w &lt;- array(NA_real_, c(N, Tn, nF))
   om[, 1] &lt;- stats::rnorm(N, 0, sd_omega / sqrt(1 - phi_omega^2))
   w[, 1, ] &lt;- w_fe + sapply(sd_w, function(s) stats::rnorm(N, 0, s / sqrt(1 - phi_w^2)))
   for (t in seq_len(Tn)[-1]) {
@@ -811,32 +950,37 @@ simulate_translog_panel &lt;- function(N = 400, years = 2015:2023, tl = translog
   for (t in seq_along(years)) {
     w[, t, ] &lt;- sweep(w[, t, , drop = FALSE], 3, w_bar, "+")[, 1, ]
     ys &lt;- as.character(years[t])
-    if (!is.null(e_shock) &amp;&amp; ys %in% names(e_shock)) w[, t, 2] &lt;- w[, t, 2] + e_shock[[ys]]
+    for (z in names(w_shock)) {
+      j &lt;- match(z, fac); if (is.na(j)) stop("w_shock: unknown input label ", z)
+      if (ys %in% names(w_shock[[z]])) w[, t, j] &lt;- w[, t, j] + w_shock[[z]][[ys]]
+    }
   }
+  rho_names &lt;- as.vector(t(outer(tl$inputs, tl$inputs, function(z, o) paste0("rho_", pname(z, o, fac)))))
   rows &lt;- vector("list", N * Tn); ii &lt;- 0; nfail &lt;- 0
   for (i in seq_len(N)) {
     k_prev &lt;- NA
     for (t in seq_len(Tn)) {
-      lr &lt;- solve_firm(w[i, max(t - 1, 1), ], mu_i[i], om[i, max(t - 1, 1)], tl, free = 1:4)
-      k_t &lt;- if (t == 1 || is.na(k_prev)) lr$x[4] else kappa * lr$x[4] + (1 - kappa) * k_prev
+      lr &lt;- solve_firm(w[i, max(t - 1, 1), ], mu_i[i], om[i, max(t - 1, 1)], tl, free = seq_len(nF))
+      k_t &lt;- if (t == 1 || is.na(k_prev)) lr$x[nF] else kappa * lr$x[nF] + (1 - kappa) * k_prev
       if (!lr$ok || !is.finite(k_t)) { nfail &lt;- nfail + 1; next }
-      sr &lt;- solve_firm(w[i, t, ], mu_i[i], om[i, t], tl, k = k_t, free = 1:3)
+      sr &lt;- solve_firm(w[i, t, ], mu_i[i], om[i, t], tl, k = k_t, free = seq_len(nV))
       if (!sr$ok) nfail &lt;- nfail + 1
       ii &lt;- ii + 1
-      rows[[ii]] &lt;- data.frame(
-        id = i, year = years[t], mu = mu_i[i], omega = om[i, t],
-        l = sr$x[1], e = sr$x[2], m = sr$x[3], k = sr$x[4], r = sr$r,
-        wl = w[i, t, 1], we = w[i, t, 2], wm = w[i, t, 3], wk = w[i, t, 4],
-        SL = sr$S[1], SE = sr$S[2], SM = sr$S[3],
-        rho_LL = sr$rho[1, 1], rho_LE = sr$rho[1, 2], rho_LM = sr$rho[1, 3],
-        rho_EE = sr$rho[2, 2], rho_ME = sr$rho[3, 2], ok = sr$ok, soc = sr$soc)
+      row &lt;- c(id = i, year = years[t], mu = mu_i[i], omega = om[i, t],
+               stats::setNames(sr$x, lo), r = sr$r,
+               stats::setNames(w[i, t, ], paste0("w", lo)),
+               stats::setNames(sr$S, paste0("S", tl$inputs)),
+               stats::setNames(as.vector(t(sr$rho)), rho_names),
+               ok = sr$ok, soc = sr$soc)
+      rows[[ii]] &lt;- row
       k_prev &lt;- k_t
     }
   }
-  df &lt;- do.call(rbind, rows[seq_len(ii)])
+  df &lt;- as.data.frame(do.call(rbind, rows[seq_len(ii)]))
+  df$ok &lt;- df$ok &gt; 0; df$soc &lt;- df$soc &gt; 0
   df &lt;- df[df$ok &amp; df$soc, , drop = FALSE]
-  df$le &lt;- exp(df$wl + df$l); df$ee &lt;- exp(df$we + df$e); df$me &lt;- exp(df$wm + df$m)
-  df$R &lt;- exp(df$r); df$K &lt;- exp(df$k)
+  for (j in seq_len(nV)) df[[paste0(lo[j], "e")]] &lt;- exp(df[[paste0("w", lo[j])]] + df[[lo[j]]])
+  df$R &lt;- exp(df$r); if (fac[nF] != lo[nF]) df[[fac[nF]]] &lt;- exp(df[[lo[nF]]])
   rownames(df) &lt;- NULL
   attr(df, "tl") &lt;- tl; attr(df, "nfail") &lt;- nfail
   df
@@ -846,26 +990,29 @@ simulate_translog_panel &lt;- function(N = 400, years = 2015:2023, tl = translog
 #' Solve a firm's static problem
 #'
 #' Profit maximisation of a firm with revenue \eqn{R = (\Lambda Q)^{1/\mu}}, i.e. log revenue
-#' \eqn{r = (q + \lambda)/\mu}, and a translog technology. With capital fixed (\code{free = 1:3})
-#' the variable inputs are chosen; with \code{free = 1:4} capital is chosen too, at its user cost.
+#' \eqn{r = (q + \lambda)/\mu}, and a translog technology. With the quasi-fixed input fixed (the
+#' default \code{free}) the variable inputs are chosen; with all inputs free the quasi-fixed one is
+#' chosen too, at its user cost.
 #' Newton's method on the first-order conditions in logs, starting from the Cobb-Douglas solution,
 #' with direct profit maximisation as a fallback. The Jacobian of the FOCs is the \eqn{\Phi} matrix
 #' whose inverse is the matrix of (cross-)price elasticities, which is returned.
 #'
-#' @param w log input prices, length 4 (L, E, M, K); \code{w[4]} is used only if capital is free.
+#' @param w log input prices, one per input in the order of \code{tl$alpha} (variable inputs, then
+#'   the quasi-fixed one); the fixed input's price is used only if it is free.
 #' @param mu the firm's markup.
 #' @param omega log productivity plus log demand shifter.
 #' @param tl a technology from \code{\link{translog_tech}}.
 #' @param k log of the fixed input(s), in the order of the fixed indices.
-#' @param free indices of the inputs chosen by the firm.
+#' @param free indices of the inputs chosen by the firm; by default the variable inputs.
 #' @param tol,maxit Newton tolerance and iteration cap.
 #' @return A list: \code{x} (log inputs), \code{r} (log revenue), \code{S} (revenue shares of the free
 #'   inputs), \code{dq} (output elasticities), \code{Phi}, \code{rho} (price-elasticity matrix of the
 #'   free inputs), \code{ok} (converged), \code{soc} (second-order condition holds).
 #' @export
-solve_firm &lt;- function(w, mu, omega, tl, k = NA, free = 1:3, tol = 1e-11, maxit = 100) {
-  fixed &lt;- setdiff(1:4, free)
-  x_full &lt;- function(xf) { x &lt;- numeric(4); x[free] &lt;- xf; x[fixed] &lt;- k; x }
+solve_firm &lt;- function(w, mu, omega, tl, k = NA, free = seq_along(tl$inputs), tol = 1e-11, maxit = 100) {
+  nF &lt;- length(tl$alpha); w &lt;- as.numeric(w)
+  fixed &lt;- setdiff(seq_len(nF), free)
+  x_full &lt;- function(xf) { x &lt;- numeric(nF); x[free] &lt;- xf; x[fixed] &lt;- k; x }
   foc &lt;- function(xf) {
     x &lt;- x_full(xf); dq &lt;- dq_fun(x, tl)
     if (any(dq[free] &lt;= 0)) return(rep(NA_real_, length(free)))
@@ -900,46 +1047,107 @@ solve_firm &lt;- function(w, mu, omega, tl, k = NA, free = 1:3, tol = 1e-11, max
                   error = function(e) NULL)
     if (!is.null(o)) { xf &lt;- o$par; f &lt;- foc(xf); ok &lt;- !any(is.na(f)) &amp;&amp; max(abs(f)) &lt; 1e-7 }
   }
-  x &lt;- x_full(xf); dq &lt;- dq_fun(x, tl)
+  x &lt;- x_full(xf); dq &lt;- dq_fun(x, tl); names(x) &lt;- names(tl$alpha)
   r &lt;- (omega + q_fun(x, tl)) / mu
   S &lt;- exp(w[free] + x[free] - r)
   Phi &lt;- jac(xf)
   H &lt;- diag(exp(w[free] + x[free]), length(free)) %*% Phi
   soc &lt;- all(eigen((H + t(H)) / 2, only.values = TRUE)$values &lt; 0)
   rho &lt;- tryCatch(solve(Phi), error = function(e) matrix(NA_real_, length(free), length(free)))
+  dimnames(rho) &lt;- dimnames(Phi) &lt;- list(names(tl$alpha)[free], names(tl$alpha)[free]); names(S) &lt;- names(tl$alpha)[free]
   list(x = x, r = r, S = S, dq = dq, Phi = Phi, rho = rho, ok = ok, soc = soc)
 }
 
 ## file: R/technology.R
+# ---- labels -------------------------------------------------------------------------------------
+# A technology has nV variable inputs and one quasi-fixed input. Labels are free; the defaults are
+# labour, energy, materials and capital, c("L", "E", "M") and "K". Parameter and column names are built
+# from the labels: a pair (z, o) is written "zo" when every label is a single character (a_LE, rho_LE),
+# and "z_o" otherwise (a_Lab_Ene, rho_Lab_Ene).
+
+pair_sep &lt;- function(labels) if (all(nchar(labels) == 1)) "" else "_"
+pname &lt;- function(z, o, labels) paste0(z, pair_sep(labels), o)
+
+# split a pair name ("LE", "L_E", "Lab_Ene") into its two labels
+split_pair &lt;- function(nm, labels) {
+  if (grepl("_", nm, fixed = TRUE)) p &lt;- strsplit(nm, "_", fixed = TRUE)[[1]]
+  else if (nchar(nm) == 2) p &lt;- c(substr(nm, 1, 1), substr(nm, 2, 2))
+  else p &lt;- NULL
+  if (length(p) != 2 || !all(p %in% labels)) stop("'", nm, "' is not a pair of input labels (", paste(labels, collapse = ", "), ")")
+  p
+}
+
+# scalar, full vector or named partial vector -&gt; full vector over the labels
+fill_by_label &lt;- function(x, labels, default, what = "argument", strict = TRUE) {
+  nF &lt;- length(labels)
+  if (is.null(x)) return(stats::setNames(rep(default, nF), labels))
+  if (is.null(names(x))) {
+    if (length(x) == 1) return(stats::setNames(rep(x, nF), labels))
+    if (length(x) == nF) return(stats::setNames(as.numeric(x), labels))
+    stop(what, ": give one value, one per input (", nF, "), or a named vector")
+  }
+  out &lt;- stats::setNames(rep(default, nF), labels)
+  unknown &lt;- setdiff(names(x), labels)
+  if (length(unknown) &amp;&amp; strict) stop(what, ": unknown input label(s) ", paste(unknown, collapse = ", "))
+  known &lt;- intersect(names(x), labels); out[known] &lt;- x[known]
+  out
+}
+
+input_labels &lt;- function(alpha1) {
+  lab &lt;- names(alpha1)
+  if (is.null(lab)) {
+    if (length(alpha1) == 4) lab &lt;- c("L", "E", "M", "K")
+    else stop("name the inputs: names(alpha1) are the labels, the last one is the quasi-fixed input")
+  }
+  if (anyDuplicated(tolower(lab)) || any(lab == "") || any(grepl("[^A-Za-z0-9]", lab)) || any(tolower(lab) == "r"))
+    stop("input labels must be alphanumeric, distinct ignoring case, and not 'R' (reserved for revenue)")
+  if (length(lab) &lt; 3) stop("at least two variable inputs and one quasi-fixed input are needed")
+  lab
+}
+
 #' A translog technology
 #'
-#' Builds the parameters of a homogeneous translog production function in four inputs,
-#' labour (L), energy (E), materials (M) and capital (K):
+#' Builds the parameters of a homogeneous translog production function in \eqn{n_V} variable inputs
+#' and one quasi-fixed input (by default labour L, energy E, materials M and capital K):
 #' \deqn{q = a + \sum_z \alpha_z (x_z - c_z) + \tfrac12 \sum_z\sum_o \alpha_{zo}(x_z-c_z)(x_o-c_o),}
 #' with \eqn{x} the log inputs and \eqn{c} the point at which the first-order coefficients apply.
 #' Homogeneity of degree \code{gamma} is imposed: the first-order coefficients sum to \code{gamma}
-#' and every row of the curvature matrix sums to zero, so only the \eqn{3\times 3} block of the
+#' and every row of the curvature matrix sums to zero, so only the \eqn{n_V\times n_V} block of the
 #' variable inputs is free.
 #'
-#' @param alpha1 first-order coefficients for L, E, M, K (rescaled to sum to \code{gamma}).
-#' @param A_V the \eqn{3\times 3} block of second-order coefficients for L, E, M (symmetrised).
+#' The names of \code{alpha1} are the input labels; the last input is the quasi-fixed one. Any
+#' labels can be used (e.g. \code{c(Lab = .3, Ene = .04, Mat = .44, Cap = .22)}, or five inputs);
+#' parameter and column names throughout the package are built from them (see \code{\link{translog_gmm}}).
+#'
+#' @param alpha1 named first-order coefficients, one per input, the quasi-fixed input last (rescaled
+#'   to sum to \code{gamma}). Unnamed and of length 4 means \code{L, E, M, K}.
+#' @param A_V the \eqn{n_V\times n_V} block of second-order coefficients of the variable inputs
+#'   (symmetrised).
 #' @param gamma returns to scale.
-#' @param center the log-input bundle at which the first-order coefficients apply.
-#' @return A list with elements \code{alpha}, \code{A} (\eqn{4\times 4}), \code{gamma}, \code{center}.
+#' @param center the log-input bundle at which the first-order coefficients apply (default zero).
+#' @return A list with elements \code{alpha}, \code{A} (\eqn{(n_V+1)\times(n_V+1)}), \code{gamma},
+#'   \code{center}, \code{inputs} (the variable-input labels) and \code{fixed} (the quasi-fixed label).
 #' @examples
 #' tl &lt;- translog_tech(c(L = .3, E = .04, M = .44, K = .22), diag(c(-.02, -.01, -.03)))
 #' tl$A
+#' # five inputs, own labels
+#' tl5 &lt;- translog_tech(c(Lab = .25, Ene = .05, Mat = .35, Srv = .15, Cap = .2), diag(-.02, 4))
+#' tl5$inputs
 #' @export
-translog_tech &lt;- function(alpha1, A_V, gamma = 1, center = rep(0, 4)) {
-  fac &lt;- c("L", "E", "M", "K")
+translog_tech &lt;- function(alpha1, A_V, gamma = 1, center = NULL) {
+  fac &lt;- input_labels(alpha1); nF &lt;- length(fac); nV &lt;- nF - 1
   alpha1 &lt;- alpha1 / sum(alpha1) * gamma
-  A &lt;- matrix(0, 4, 4, dimnames = list(fac, fac))
-  A[1:3, 1:3] &lt;- (A_V + t(A_V)) / 2
-  A[1:3, 4] &lt;- -rowSums(A[1:3, 1:3])
-  A[4, 1:3] &lt;- A[1:3, 4]
-  A[4, 4] &lt;- -sum(A[4, 1:3])
+  A_V &lt;- as.matrix(A_V)
+  if (!all(dim(A_V) == nV)) stop("A_V must be ", nV, " x ", nV)
+  A &lt;- matrix(0, nF, nF, dimnames = list(fac, fac))
+  A[1:nV, 1:nV] &lt;- (A_V + t(A_V)) / 2
+  A[1:nV, nF] &lt;- -rowSums(A[1:nV, 1:nV, drop = FALSE])
+  A[nF, 1:nV] &lt;- A[1:nV, nF]
+  A[nF, nF] &lt;- -sum(A[nF, 1:nV])
   stopifnot(max(abs(rowSums(A))) &lt; 1e-12)
-  list(alpha = stats::setNames(alpha1, fac), A = A, gamma = gamma, center = center)
+  if (is.null(center)) center &lt;- rep(0, nF)
+  list(alpha = stats::setNames(as.numeric(alpha1), fac), A = A, gamma = gamma,
+       center = stats::setNames(as.numeric(center), fac), inputs = fac[1:nV], fixed = fac[nF])
 }
 
 #' A translog technology with CES-equivalent curvature
@@ -948,37 +1156,44 @@ translog_tech &lt;- function(alpha1, A_V, gamma = 1, center = rep(0, 4)) {
 #' \eqn{\alpha_{zo} = -\rho\,\alpha_z\alpha_o} (\eqn{z\ne o}) and
 #' \eqn{\alpha_{zz} = \rho\,(\alpha_z - \alpha_z^2)}, which satisfies homogeneity automatically.
 #' \code{rho_ces &lt; 0} makes the inputs complements (concavity-safe), \code{&gt; 0} substitutes.
-#' Individual curvature terms can then be overridden with \code{A_override}; the capital column is
-#' rebalanced so that homogeneity still holds.
+#' Individual curvature terms can then be overridden with \code{A_override}; the quasi-fixed
+#' input's column is rebalanced so that homogeneity still holds.
 #'
-#' @param alpha1 first-order coefficients for L, E, M, K.
+#' @param alpha1 named first-order coefficients, the quasi-fixed input last (see
+#'   \code{\link{translog_tech}}).
 #' @param rho_ces CES-equivalent curvature.
 #' @param A_override optional named list of overrides for the variable-input block, e.g.
-#'   \code{list(LE = -0.01, EE = 0.02)}; names are two letters from L, E, M.
+#'   \code{list(LE = -0.01, EE = 0.02)}; a name is a pair of labels, written \code{"LE"} for
+#'   single-letter labels or \code{"Lab_Ene"} otherwise.
 #' @param gamma returns to scale.
 #' @return As \code{\link{translog_tech}}.
 #' @examples
-#' tl &lt;- translog_tech_ces(c(L = .3, E = .04, M = .44, K = .22), rho_ces = -0.3, A_override = list(LE = -0.01))
+#' tl &lt;- translog_tech_ces(c(L = .3, E = .04, M = .44, K = .22), rho_ces = -0.3,
+#'                         A_override = list(LE = -0.01))
 #' round(tl$A, 4)
 #' @export
 translog_tech_ces &lt;- function(alpha1 = c(L = 0.30, E = 0.04, M = 0.44, K = 0.22), rho_ces = -0.3,
                               A_override = NULL, gamma = 1) {
+  fac &lt;- input_labels(alpha1); nF &lt;- length(fac); nV &lt;- nF - 1
   a &lt;- alpha1 / sum(alpha1) * gamma
   A &lt;- -rho_ces * outer(a, a); diag(A) &lt;- rho_ces * (a - a^2)
-  A_V &lt;- A[1:3, 1:3]
+  A_V &lt;- A[1:nV, 1:nV, drop = FALSE]
   if (length(A_override)) {
-    idx &lt;- c(L = 1, E = 2, M = 3)
     for (nm in names(A_override)) {
-      z &lt;- idx[[substr(nm, 1, 1)]]; o &lt;- idx[[substr(nm, 2, 2)]]
+      p &lt;- split_pair(nm, fac[1:nV])
+      z &lt;- match(p[1], fac); o &lt;- match(p[2], fac)
       A_V[z, o] &lt;- A_V[o, z] &lt;- A_override[[nm]]
     }
   }
-  translog_tech(a, A_V, gamma)
+  translog_tech(stats::setNames(a, fac), A_V, gamma)
 }
 
 # log output and output elasticities at log inputs x
 q_fun &lt;- function(x, tl, a = 0) { d &lt;- x - tl$center; a + sum(tl$alpha * d) + 0.5 * drop(t(d) %*% tl$A %*% d) }
 dq_fun &lt;- function(x, tl) tl$alpha + drop(tl$A %*% (x - tl$center))
+
+# default log prices: 0 for the variable inputs, log(0.12) (a user cost of capital) for the fixed one
+default_w_bar &lt;- function(tl) stats::setNames(c(rep(0, length(tl$inputs)), log(0.12)), c(tl$inputs, tl$fixed))
 
 #' Centre a technology at the long-run Cobb-Douglas input bundle of a reference firm
 #'
@@ -986,13 +1201,18 @@ dq_fun &lt;- function(x, tl) tl$alpha + drop(tl$A %*% (x - tl$center))
 #' apply where a firm with markup \code{mu} facing log prices \code{w_bar} would operate under the
 #' Cobb-Douglas part of the technology, so that curvature is local to where firms are.
 #' @param tl a technology from \code{\link{translog_tech}}.
-#' @param w_bar log input prices (L, E, M, K).
+#' @param w_bar log input prices: one value, one per input, or a named vector (unnamed inputs get 0,
+#'   the quasi-fixed input \code{log(0.12)}).
 #' @param mu the reference firm's markup.
 #' @return \code{tl} with its \code{center} set.
 #' @export
-center_tech &lt;- function(tl, w_bar = c(L = 0, E = 0, M = 0, K = log(0.12)), mu = 1.35) {
-  tl_cd &lt;- translog_tech(tl$alpha, matrix(0, 3, 3), gamma = tl$gamma)
-  tl$center &lt;- solve_firm(w_bar, mu = mu, omega = 0, tl = tl_cd, free = 1:4)$x
+center_tech &lt;- function(tl, w_bar = NULL, mu = 1.35) {
+  fac &lt;- c(tl$inputs, tl$fixed); nV &lt;- length(tl$inputs)
+  w0 &lt;- default_w_bar(tl)
+  w_bar &lt;- if (is.null(w_bar)) w0 else { w &lt;- fill_by_label(w_bar, fac, NA, "w_bar"); w[is.na(w)] &lt;- w0[is.na(w)]; w }
+  tl_cd &lt;- translog_tech(tl$alpha, matrix(0, nV, nV), gamma = tl$gamma)
+  tl$center &lt;- solve_firm(w_bar, mu = mu, omega = 0, tl = tl_cd, free = seq_along(fac))$x
+  names(tl$center) &lt;- fac
   tl
 }</code></pre>
 

@@ -9,8 +9,9 @@ mc_translog(
   N = 300,
   years = 2015:2022,
   tl = translog_tech_ces(),
-  norm = c("E", "M", "L"),
+  norm = tl$inputs,
   lasso = "off",
+  pairs = NULL,
   sim_args = list(),
   seed0 = 100,
   progress = NULL,
@@ -24,9 +25,12 @@ mc_translog(
 
 \item{years}{years of the panel.}
 
-\item{tl}{the technology.}
+\item{tl}{the technology; its labels are passed on to the estimator.}
 
 \item{norm, lasso, ...}{passed to \code{\link{translog_gmm}}.}
+
+\item{pairs}{elasticities to report, as pair names (e.g. \code{c("LE", "LL")}); by default the
+cross-price elasticity of the first two variable inputs and the own-price elasticity of the first.}
 
 \item{sim_args}{a list of further arguments for \code{\link{simulate_translog_panel}}.}
 
@@ -35,16 +39,15 @@ mc_translog(
 \item{progress}{a function called with the replication number (e.g. for a progress bar).}
 }
 \value{
-A list with \code{estimates} (one row per replication: the six curvature terms,
-  \code{phi_w}, mean estimated and true \eqn{\rho_{LE}} and \eqn{\rho_{LL}}, the correlation of
-  the firm-level estimates with the truth, and the markup correlation), \code{truth}, and
-  \code{summary} (bias, s.d. and RMSE of each parameter).
+A list with \code{estimates} (one row per replication: the curvature terms, \code{phi_w},
+  mean estimated and true elasticities for each pair, their firm-level correlation with the truth,
+  and the markup correlation), \code{truth}, \code{pairs}, and \code{summary} (bias, s.d. and RMSE).
 }
 \description{
 Simulates \code{n_mc} panels from a known technology, estimates each with
-\code{\link{translog_gmm}} and compares the estimates with the truth: the six curvature terms,
-the persistence of productivity, and the firm-level labour-energy and own-price elasticities
-(compared firm-year by firm-year with the true ones from the solver).
+\code{\link{translog_gmm}} and compares the estimates with the truth: the curvature terms, the
+persistence of productivity, and selected firm-level elasticities (compared firm-year by firm-year
+with the true ones from the solver).
 }
 \examples{
 \donttest{

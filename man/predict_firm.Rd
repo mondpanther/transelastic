@@ -14,7 +14,7 @@ predict_firm(fit, df, id = "id")
 \item{id}{column name of the firm identifier.}
 }
 \value{
-\code{df} with \code{mu_over_gamma_hat} and \code{rho_*_hat} added.
+\code{df} with the shares, \code{mu_over_gamma_hat} and \code{rho_*_hat} added.
 }
 \description{
 Applies the estimated parameters to new firm-years of the same sector: only the shares and the log

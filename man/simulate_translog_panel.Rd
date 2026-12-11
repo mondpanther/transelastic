@@ -13,11 +13,11 @@ simulate_translog_panel(
   mu_range = c(1.12, 2),
   phi_omega = 0.8,
   sd_omega = 0.15,
-  w_bar = c(L = 0, E = 0, M = 0, K = log(0.12)),
-  sd_w_fe = c(L = 0.4, E = 1, M = 0.4, K = 0.4),
+  w_bar = NULL,
+  sd_w_fe = c(E = 1),
   phi_w = 0.6,
-  sd_w = c(L = 0.08, E = 0.2, M = 0.08, K = 0.05),
-  e_shock = NULL,
+  sd_w = c(E = 0.2, K = 0.05),
+  w_shock = NULL,
   sd_r_target = 1,
   kappa = 1,
   seed = 1
@@ -36,35 +36,46 @@ centred with \code{\link{center_tech}} if its centre is zero.}
 
 \item{phi_omega, sd_omega}{persistence and innovation s.d. of log productivity.}
 
-\item{w_bar}{aggregate log input prices (L, E, M, K).}
+\item{w_bar}{aggregate log input prices: one value, one per input, or a named vector; inputs not
+named get 0 (the quasi-fixed input \code{log(0.12)}).}
 
-\item{sd_w_fe}{s.d. of the firm-specific relative price levels.}
+\item{sd_w_fe}{s.d. of the firm-specific relative price levels: one value, one per input, or a
+named vector (inputs not named get 0.4). The default gives an input labelled \code{E} a s.d. of 1.}
 
-\item{phi_w, sd_w}{persistence and innovation s.d. of the idiosyncratic price components.}
+\item{phi_w, sd_w}{persistence and innovation s.d. of the idiosyncratic price components; \code{sd_w}
+as \code{sd_w_fe} (inputs not named get 0.08; the default gives \code{E} 0.2 and \code{K} 0.05).}
 
-\item{e_shock}{a named vector of common log energy-price jumps by year, e.g. \code{c("2022" = 1)}.}
+\item{w_shock}{common log price jumps by input and year, a named list of named vectors, e.g.
+\code{list(E = c("2022" = 1))}.}
 
 \item{sd_r_target}{s.d. of target log revenue across firms (firm size).}
 
-\item{kappa}{speed of capital adjustment (1 = capital is last year's long-run optimum).}
+\item{kappa}{speed of adjustment of the quasi-fixed input (1 = last year's long-run optimum).}
 
 \item{seed}{random seed.}
 }
 \value{
 A data frame with one row per firm-year: \code{id}, \code{year}, the true \code{mu} and
-  \code{omega}, log inputs \code{l, e, m, k}, log revenue \code{r}, log prices \code{wl, we, wm, wk},
-  the wage, energy and materials bills \code{le, ee, me}, revenue shares \code{SL, SE, SM} and the
-  true elasticities \code{rho_LL, rho_LE, rho_LM, rho_EE, rho_ME}. The technology is attached as
-  \code{attr(, "tl")}.
+  \code{omega}, log inputs, log revenue \code{r}, log prices, bills, revenue shares and the true
+  elasticity matrix of the variable inputs, named as described above. The technology is attached
+  as \code{attr(, "tl")}.
 }
 \description{
 Firms differ in their markup \eqn{\mu_i}, productivity \eqn{\omega_{it}} (an AR(1)), and input
-prices (an aggregate path, a firm component and an idiosyncratic AR(1)). Capital is chosen one
-period ahead: \eqn{k_{it}} is the long-run optimum at last year's state (time to build), so that it
-is predetermined; the variable inputs are then chosen given \eqn{k_{it}} and this year's state.
-Revenue shares therefore satisfy the share identity \eqn{S_z = (\partial q/\partial x_z)/\mu_i}
-exactly, and the firm-level price elasticities are known, which is what makes the panel useful for
-checking the estimator.
+prices (an aggregate path, a firm component and an idiosyncratic AR(1)). The quasi-fixed input is
+chosen one period ahead: \eqn{k_{it}} is the long-run optimum at last year's state (time to
+build), so that it is predetermined; the variable inputs are then chosen given \eqn{k_{it}} and
+this year's state. Revenue shares therefore satisfy the share identity
+\eqn{S_z = (\partial q/\partial x_z)/\mu_i} exactly, and the firm-level price elasticities are
+known, which is what makes the panel useful for checking the estimator.
+}
+\details{
+Column names follow the technology's labels (see \code{\link{translog_tech}}): for an input with
+label \code{Z} the log quantity is \code{tolower("Z")}, the log price \code{"w"} followed by it,
+the bill (price times quantity) is the lower-case label followed by \code{"e"}, and the revenue
+share \code{"S"} followed by the label; elasticities are \code{rho_zo} (\code{rho_z_o} for
+multi-letter labels). With the default labels this gives \code{l, e, m, k}, \code{wl, we, wm, wk},
+\code{le, ee, me}, \code{SL, SE, SM} and \code{rho_LL, rho_LE, ...}.
 }
 \examples{
 tl <- translog_tech_ces(rho_ces = -0.3)

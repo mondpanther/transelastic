@@ -4,18 +4,18 @@ title: "Method"
 
 ## Technology and demand
 
-Each firm $i$ has a homogeneous translog production function in labour, energy, materials and capital,
+Each firm $i$ has a homogeneous translog production function in a set $V$ of variable inputs and one quasi-fixed input — in the application labour, energy and materials, with capital quasi-fixed —
 
 $$
 q = a + \sum_z \alpha_z x_z + \tfrac12 \sum_z \sum_o \alpha_{zo} x_z x_o, \qquad \alpha_{zo} = \alpha_{oz},
 $$
 
-so that output elasticities are linear in log inputs, $\partial q/\partial x_z = \alpha_z + \sum_o \alpha_{zo} x_o$. Homogeneity of degree $\gamma$ leaves six free curvature terms $\alpha_{LL}, \alpha_{LE}, \alpha_{LM}, \alpha_{EE}, \alpha_{EM}, \alpha_{MM}$; Cobb–Douglas sets all six to zero. Firms face a constant-elasticity demand curve, so log revenue is $r_{it} = (\lambda_i + q_{it})/\mu_i$ with a **firm-specific markup** $\mu_i$.
+so that output elasticities are linear in log inputs, $\partial q/\partial x_z = \alpha_z + \sum_o \alpha_{zo} x_o$. Homogeneity of degree $\gamma$ leaves the $n_V(n_V+1)/2$ curvature terms of the variable inputs free — six with $V = \{L, E, M\}$: $\alpha_{LL}, \alpha_{LE}, \alpha_{LM}, \alpha_{EE}, \alpha_{EM}, \alpha_{MM}$; Cobb–Douglas sets them all to zero. Firms face a constant-elasticity demand curve, so log revenue is $r_{it} = (\lambda_i + q_{it})/\mu_i$ with a **firm-specific markup** $\mu_i$.
 
-In the short run capital is fixed and the firm chooses $L, E, M$. The first-order conditions are the **share identity**
+In the short run the quasi-fixed input is given and the firm chooses the variable inputs. The first-order conditions are the **share identity**
 
 $$
-\frac{1}{\mu_i}\frac{\partial q_{it}}{\partial x_{z,it}} = S_{z,it} \equiv \frac{W_{z,it} X_{z,it}}{R_{it}}, \qquad z \in \{L, E, M\}.
+\frac{1}{\mu_i}\frac{\partial q_{it}}{\partial x_{z,it}} = S_{z,it} \equiv \frac{W_{z,it} X_{z,it}}{R_{it}}, \qquad z \in V.
 $$
 
 Differentiating the FOCs gives the matrix of own- and cross-price elasticities of the variable inputs,
@@ -36,7 +36,7 @@ $$
 = k_{it} - \tfrac12 \sum_z \frac{\alpha_{zz}}{\gamma} x_{z,it}^2 - \sum_{z<o} \frac{\alpha_{zo}}{\gamma} x_{z,it} x_{o,it} + \frac{\omega_{it}}{\gamma},
 $$
 
-where the FOC of a normalising input $n$ has been used a second time to divide out $\mu_i/\gamma$. This is a regression of log capital on observed transformations, linear in $\theta = \{\alpha_n/\gamma;\ \alpha_{zo}/\gamma\}$; with $n = E, M, L$ it is a stacked system of three equations sharing the curvature.
+where the FOC of a normalising input $n$ has been used a second time to divide out $\mu_i/\gamma$. This is a regression of log capital on observed transformations, linear in $\theta = \{\alpha_n/\gamma;\ \alpha_{zo}/\gamma\}$; with every variable input as normaliser in turn it is a stacked system of $n_V$ equations sharing the curvature.
 
 Productivity is AR(1), $\omega_{it} = \varphi\,\omega_{it-1} + \xi_{it}$. After quasi-differencing, the lagged right-hand-side variables ($\Gamma^n_{it-1}$, lagged log inputs, their squares and cross-products) and pre-determined capital $k_{it}$ are the instruments:
 
@@ -44,7 +44,7 @@ $$
 \mathbb E\!\left[\mathbf z_{it}\, \xi_{it}(\theta, \varphi)\right] = \mathbf 0 .
 $$
 
-For given $\varphi$ the problem is linear GMM, so $\theta$ is concentrated out and $\varphi$ found by a one-dimensional search; two-step GMM with standard errors clustered by firm. Optionally, a lasso-type penalty on the six curvature terms (Caner 2009), with the penalty chosen by a GMM-BIC (Andrews and Lu 2001), decides which terms the data support; the kept terms are refit by plain GMM.
+For given $\varphi$ the problem is linear GMM, so $\theta$ is concentrated out and $\varphi$ found by a one-dimensional search; two-step GMM with standard errors clustered by firm. Optionally, a lasso-type penalty on the curvature terms (Caner 2009), with the penalty chosen by a GMM-BIC (Andrews and Lu 2001), decides which terms the data support; the kept terms are refit by plain GMM.
 
 ## Recovering markups and elasticities
 

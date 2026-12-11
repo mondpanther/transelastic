@@ -189,7 +189,11 @@ window.Quarto = {
    
   <ul>
   <li><a href="#install" id="toc-install" class="nav-link active" data-scroll-target="#install">Install</a></li>
-  <li><a href="#quick-start" id="toc-quick-start" class="nav-link" data-scroll-target="#quick-start">Quick start</a></li>
+  <li><a href="#quick-start" id="toc-quick-start" class="nav-link" data-scroll-target="#quick-start">Quick start</a>
+  <ul class="collapse">
+  <li><a href="#your-own-inputs-and-labels" id="toc-your-own-inputs-and-labels" class="nav-link" data-scroll-target="#your-own-inputs-and-labels">Your own inputs and labels</a></li>
+  <li><a href="#your-own-data" id="toc-your-own-data" class="nav-link" data-scroll-target="#your-own-data">Your own data</a></li>
+  </ul></li>
   <li><a href="#try-it-in-the-browser" id="toc-try-it-in-the-browser" class="nav-link" data-scroll-target="#try-it-in-the-browser">Try it in the browser</a></li>
   <li><a href="#reference" id="toc-reference" class="nav-link" data-scroll-target="#reference">Reference</a></li>
   </ul>
@@ -201,7 +205,7 @@ window.Quarto = {
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
 <h1 class="title">transelastic</h1>
-<p class="subtitle lead">Firm-level cross-price elasticities and markups from a translog revenue function</p>
+<p class="subtitle lead">Firm-level short-run price elasticities and markups from a translog revenue function</p>
 </div>
 
 
@@ -218,17 +222,18 @@ window.Quarto = {
 </header>
 
 
-<p><code>transelastic</code> estimates how much labour, energy and materials respond to each other’s prices — own- and cross-price elasticities — <strong>firm by firm</strong>, together with each firm’s markup, from an ordinary firm panel: revenue, the wage, energy and materials bills, and input quantities. It is the estimator behind Martin and Tomaselli, <em>Who loses jobs when energy prices rise? Firm-level elasticities and the targeting of support</em>.</p>
+<p><code>transelastic</code> estimates <strong>short-run own- and cross-price elasticities of a firm’s variable inputs, firm by firm</strong>, together with each firm’s markup, from an ordinary firm panel: revenue, the inputs’ bills and quantities. The inputs can be any set — labour, energy and materials with capital quasi-fixed are the defaults, but the estimator takes any number of variable inputs with any labels (add services, split energy into electricity and fuels, or use whatever a dataset records) and one quasi-fixed input. It applies to any question that turns on how much one input moves when another’s price changes while the quasi-fixed input is held: energy price shocks and employment, minimum wages and automation, tariffs on intermediate inputs, carbon pricing and fuel switching.</p>
+<p>The application it was built for is energy prices and jobs — Martin and Tomaselli, <em>Who loses jobs when energy prices rise? Firm-level elasticities and the targeting of support</em> — and that is the example used throughout.</p>
 <p>Two ideas make this possible with so little data:</p>
 <ol type="1">
-<li><strong>Take the first-order conditions seriously.</strong> For a firm with revenue function <span class="math inline">\(r_{it} = (\lambda_i + q_{it})/\mu_i\)</span> and a translog <span class="math inline">\(q\)</span>, the FOCs of the variable inputs say that revenue shares equal output elasticities divided by the markup, <span class="math inline">\(S_{z,it} = (\partial q_{it}/\partial x_{z,it})/\mu_i\)</span>. Substituting them into the revenue function replaces all first-order coefficients by observed shares; using them once more removes the firm-specific markup. What is left is a regression of log capital on observed transformations of revenue, shares and log inputs, with nine curvature parameters — no proxy for productivity, no first stage.</li>
+<li><strong>Take the first-order conditions seriously.</strong> For a firm with revenue function <span class="math inline">\(r_{it} = (\lambda_i + q_{it})/\mu_i\)</span> and a translog <span class="math inline">\(q\)</span>, the FOCs of the variable inputs say that revenue shares equal output elasticities divided by the markup, <span class="math inline">\(S_{z,it} = (\partial q_{it}/\partial x_{z,it})/\mu_i\)</span>. Substituting them into the revenue function replaces all first-order coefficients by observed shares; using them once more removes the firm-specific markup. What is left is a regression of the log quasi-fixed input on observed transformations of revenue, shares and log inputs, with only the curvature parameters left to estimate — no proxy for productivity, no first stage.</li>
 <li><strong>The same FOCs give the firm-level objects back.</strong> With the curvature estimated, each firm-year’s shares return its markup over marginal cost (up to returns to scale) and its full matrix of price elasticities, <span class="math inline">\(\boldsymbol\rho_{it} = \boldsymbol\Phi_{it}^{-1}\)</span> with <span class="math inline">\(\Phi_{zo} = S_o + \alpha_{zo}/(\mu S_z) - \mathbf 1[z=o]\)</span>. Returns to scale cancel in <span class="math inline">\(\alpha_{zo}/\mu\)</span>, so the elasticities do not depend on them.</li>
 </ol>
 <section id="install" class="level2">
 <h2 class="anchored" data-anchor-id="install">Install</h2>
 <div class="sourceCode" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># install.packages("remotes")</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>remotes<span class="sc">::</span><span class="fu">install_github</span>(<span class="st">"mondpanther/transelastic"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<p>The package depends only on base R and <code>MASS</code>.</p>
+<p>The package depends only on base R.</p>
 </section>
 <section id="quick-start" class="level2">
 <h2 class="anchored" data-anchor-id="quick-start">Quick start</h2>
@@ -239,8 +244,8 @@ window.Quarto = {
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>                        <span class="at">A_override =</span> <span class="fu">list</span>(<span class="at">LE =</span> <span class="sc">-</span><span class="fl">0.01</span>))</span>
 <span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>panel <span class="ot">&lt;-</span> <span class="fu">simulate_translog_panel</span>(<span class="at">N =</span> <span class="dv">300</span>, <span class="at">years =</span> <span class="dv">2015</span><span class="sc">:</span><span class="dv">2022</span>, <span class="at">tl =</span> tl)</span>
 <span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="co"># estimate: three stacked equations (energy, materials, labour as normalisers)</span></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">translog_gmm</span>(panel, <span class="at">norm =</span> <span class="fu">c</span>(<span class="st">"E"</span>, <span class="st">"M"</span>, <span class="st">"L"</span>))</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="co"># estimate: inputs L, E, M with K quasi-fixed (the defaults), one stacked equation per input</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">translog_gmm</span>(panel)</span>
 <span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>fit</span>
 <span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Curvature (alpha_zo / gamma), variable inputs:</span></span>
 <span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;         L       E       M</span></span>
@@ -251,14 +256,31 @@ window.Quarto = {
 <span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(tl<span class="sc">$</span>A[<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>], <span class="dv">4</span>)          <span class="co"># the truth</span></span>
 <span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a><span class="fu">coef_table</span>(fit)                   <span class="co"># estimates, clustered standard errors</span></span>
 <span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(fit<span class="sc">$</span>data[, <span class="fu">c</span>(<span class="st">"id"</span>, <span class="st">"year"</span>, <span class="st">"mu"</span>, <span class="st">"mu_over_gamma_hat"</span>, <span class="st">"rho_LE"</span>, <span class="st">"rho_LE_hat"</span>)])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<p>On your own data, the data frame needs one row per firm-year with columns <code>id</code>, <code>year</code>, log revenue <code>r</code>, log inputs <code>l</code>, <code>e</code>, <code>m</code>, <code>k</code>, and the wage, energy and materials bills <code>le</code>, <code>ee</code>, <code>me</code> in the same money units as revenue. Estimate sector by sector (the curvature is a sector parameter; markups and elasticities are firm-level outputs):</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">translog_gmm</span>(my_sector, <span class="at">norm =</span> <span class="fu">c</span>(<span class="st">"E"</span>, <span class="st">"M"</span>, <span class="st">"L"</span>), <span class="at">lasso =</span> <span class="st">"bic"</span>)</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>elas <span class="ot">&lt;-</span> <span class="fu">predict_firm</span>(fit, my_sector)   <span class="co"># markups and elasticities for every firm-year, lag or not</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<p><code>lasso = "bic"</code> lets a lasso-type GMM (Caner 2009) decide, sector by sector, which of the six curvature terms the data support; the rest are refit by plain GMM.</p>
+<section id="your-own-inputs-and-labels" class="level3">
+<h3 class="anchored" data-anchor-id="your-own-inputs-and-labels">Your own inputs and labels</h3>
+<p>The labels are free, and so is their number. Four variable inputs with services, and a quasi-fixed input called <code>Cap</code>:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>tl4 <span class="ot">&lt;-</span> <span class="fu">translog_tech_ces</span>(<span class="fu">c</span>(<span class="at">Lab =</span> .<span class="dv">25</span>, <span class="at">Ene =</span> .<span class="dv">05</span>, <span class="at">Mat =</span> .<span class="dv">35</span>, <span class="at">Srv =</span> .<span class="dv">15</span>, <span class="at">Cap =</span> .<span class="dv">20</span>), <span class="at">rho_ces =</span> <span class="sc">-</span><span class="fl">0.3</span>,</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>                         <span class="at">A_override =</span> <span class="fu">list</span>(<span class="at">Lab_Ene =</span> <span class="sc">-</span><span class="fl">0.01</span>))</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>p4  <span class="ot">&lt;-</span> <span class="fu">simulate_translog_panel</span>(<span class="at">N =</span> <span class="dv">300</span>, <span class="at">years =</span> <span class="dv">2015</span><span class="sc">:</span><span class="dv">2022</span>, <span class="at">tl =</span> tl4, <span class="at">sd_w_fe =</span> <span class="fu">c</span>(<span class="at">Ene =</span> <span class="dv">1</span>))</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>fit4 <span class="ot">&lt;-</span> <span class="fu">translog_gmm</span>(p4, <span class="at">inputs =</span> <span class="fu">c</span>(<span class="st">"Lab"</span>, <span class="st">"Ene"</span>, <span class="st">"Mat"</span>, <span class="st">"Srv"</span>), <span class="at">fixed =</span> <span class="st">"Cap"</span>)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>fit4<span class="sc">$</span>A                      <span class="co"># 5 x 5 curvature matrix</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>fit4<span class="sc">$</span>data<span class="sc">$</span>rho_Lab_Ene_hat   <span class="co"># firm-level elasticity of labour to the energy price</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>Parameters and outputs are named from the labels: <code>a_LE</code> and <code>rho_LE_hat</code> with single-letter labels, <code>a_Lab_Ene</code> and <code>rho_Lab_Ene_hat</code> otherwise; all <span class="math inline">\(n_V^2\)</span> entries of each firm-year’s elasticity matrix are returned.</p>
+</section>
+<section id="your-own-data" class="level3">
+<h3 class="anchored" data-anchor-id="your-own-data">Your own data</h3>
+<p>One row per firm-year with <code>id</code>, <code>year</code>, log revenue <code>r</code>, the log quantity of each input and the bill of each variable input (in the money units of revenue). By default the columns are the lower-case label for the quantity and the lower-case label followed by <code>e</code> for the bill (<code>l, e, m, k</code> and <code>le, ee, me</code>); otherwise say which columns to use:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">translog_gmm</span>(my_sector, <span class="at">inputs =</span> <span class="fu">c</span>(<span class="st">"L"</span>, <span class="st">"E"</span>, <span class="st">"M"</span>), <span class="at">fixed =</span> <span class="st">"K"</span>,</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>                    <span class="at">x =</span> <span class="fu">c</span>(<span class="at">L =</span> <span class="st">"log_emp"</span>, <span class="at">E =</span> <span class="st">"log_energy"</span>, <span class="at">M =</span> <span class="st">"log_mat"</span>), <span class="at">k =</span> <span class="st">"log_capital"</span>,</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>                    <span class="at">bill =</span> <span class="fu">c</span>(<span class="at">L =</span> <span class="st">"wagebill"</span>, <span class="at">E =</span> <span class="st">"energy_cost"</span>, <span class="at">M =</span> <span class="st">"mat_cost"</span>), <span class="at">r =</span> <span class="st">"log_sales"</span>,</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>                    <span class="at">lasso =</span> <span class="st">"bic"</span>)</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>elas <span class="ot">&lt;-</span> <span class="fu">predict_firm</span>(fit, my_sector)   <span class="co"># markups and elasticities for every firm-year, lag or not</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>Estimate sector by sector (the curvature is a sector parameter; markups and elasticities are firm-level outputs). <code>lasso = "bic"</code> lets a lasso-type GMM (Caner 2009) decide, sector by sector, which curvature terms the data support; the rest are refit by plain GMM.</p>
+</section>
 </section>
 <section id="try-it-in-the-browser" class="level2">
 <h2 class="anchored" data-anchor-id="try-it-in-the-browser">Try it in the browser</h2>
-<p>The <a href="./montecarlo.html">Monte Carlo lab</a> runs the whole pipeline in your browser: choose the technology, the dispersion of markups and prices, the sample size, and see how well the estimator recovers the curvature, the markups and the firm-level elasticities.</p>
+<p>The <a href="./montecarlo.html">Monte Carlo lab</a> runs the whole pipeline in your browser: choose the inputs and their labels, the technology, the dispersion of markups and prices, the sample size, and see how well the estimator recovers the curvature, the markups and the firm-level elasticities.</p>
 </section>
 <section id="reference" class="level2">
 <h2 class="anchored" data-anchor-id="reference">Reference</h2>

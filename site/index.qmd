@@ -1,13 +1,15 @@
 ---
 title: "transelastic"
-subtitle: "Firm-level cross-price elasticities and markups from a translog revenue function"
+subtitle: "Firm-level short-run price elasticities and markups from a translog revenue function"
 ---
 
-`transelastic` estimates how much labour, energy and materials respond to each other's prices — own- and cross-price elasticities — **firm by firm**, together with each firm's markup, from an ordinary firm panel: revenue, the wage, energy and materials bills, and input quantities. It is the estimator behind Martin and Tomaselli, *Who loses jobs when energy prices rise? Firm-level elasticities and the targeting of support*.
+`transelastic` estimates **short-run own- and cross-price elasticities of a firm's variable inputs, firm by firm**, together with each firm's markup, from an ordinary firm panel: revenue, the inputs' bills and quantities. The inputs can be any set — labour, energy and materials with capital quasi-fixed are the defaults, but the estimator takes any number of variable inputs with any labels (add services, split energy into electricity and fuels, or use whatever a dataset records) and one quasi-fixed input. It applies to any question that turns on how much one input moves when another's price changes while the quasi-fixed input is held: energy price shocks and employment, minimum wages and automation, tariffs on intermediate inputs, carbon pricing and fuel switching.
+
+The application it was built for is energy prices and jobs — Martin and Tomaselli, *Who loses jobs when energy prices rise? Firm-level elasticities and the targeting of support* — and that is the example used throughout.
 
 Two ideas make this possible with so little data:
 
-1. **Take the first-order conditions seriously.** For a firm with revenue function $r_{it} = (\lambda_i + q_{it})/\mu_i$ and a translog $q$, the FOCs of the variable inputs say that revenue shares equal output elasticities divided by the markup, $S_{z,it} = (\partial q_{it}/\partial x_{z,it})/\mu_i$. Substituting them into the revenue function replaces all first-order coefficients by observed shares; using them once more removes the firm-specific markup. What is left is a regression of log capital on observed transformations of revenue, shares and log inputs, with nine curvature parameters — no proxy for productivity, no first stage.
+1. **Take the first-order conditions seriously.** For a firm with revenue function $r_{it} = (\lambda_i + q_{it})/\mu_i$ and a translog $q$, the FOCs of the variable inputs say that revenue shares equal output elasticities divided by the markup, $S_{z,it} = (\partial q_{it}/\partial x_{z,it})/\mu_i$. Substituting them into the revenue function replaces all first-order coefficients by observed shares; using them once more removes the firm-specific markup. What is left is a regression of the log quasi-fixed input on observed transformations of revenue, shares and log inputs, with only the curvature parameters left to estimate — no proxy for productivity, no first stage.
 2. **The same FOCs give the firm-level objects back.** With the curvature estimated, each firm-year's shares return its markup over marginal cost (up to returns to scale) and its full matrix of price elasticities, $\boldsymbol\rho_{it} = \boldsymbol\Phi_{it}^{-1}$ with $\Phi_{zo} = S_o + \alpha_{zo}/(\mu S_z) - \mathbf 1[z=o]$. Returns to scale cancel in $\alpha_{zo}/\mu$, so the elasticities do not depend on them.
 
 ## Install
@@ -17,7 +19,7 @@ Two ideas make this possible with so little data:
 remotes::install_github("mondpanther/transelastic")
 ```
 
-The package depends only on base R and `MASS`.
+The package depends only on base R.
 
 ## Quick start
 
@@ -29,8 +31,8 @@ tl <- translog_tech_ces(alpha1 = c(L = .30, E = .04, M = .44, K = .22), rho_ces 
                         A_override = list(LE = -0.01))
 panel <- simulate_translog_panel(N = 300, years = 2015:2022, tl = tl)
 
-# estimate: three stacked equations (energy, materials, labour as normalisers)
-fit <- translog_gmm(panel, norm = c("E", "M", "L"))
+# estimate: inputs L, E, M with K quasi-fixed (the defaults), one stacked equation per input
+fit <- translog_gmm(panel)
 fit
 #> Curvature (alpha_zo / gamma), variable inputs:
 #>         L       E       M
@@ -43,18 +45,38 @@ coef_table(fit)                   # estimates, clustered standard errors
 head(fit$data[, c("id", "year", "mu", "mu_over_gamma_hat", "rho_LE", "rho_LE_hat")])
 ```
 
-On your own data, the data frame needs one row per firm-year with columns `id`, `year`, log revenue `r`, log inputs `l`, `e`, `m`, `k`, and the wage, energy and materials bills `le`, `ee`, `me` in the same money units as revenue. Estimate sector by sector (the curvature is a sector parameter; markups and elasticities are firm-level outputs):
+### Your own inputs and labels
+
+The labels are free, and so is their number. Four variable inputs with services, and a quasi-fixed input called `Cap`:
 
 ```r
-fit <- translog_gmm(my_sector, norm = c("E", "M", "L"), lasso = "bic")
+tl4 <- translog_tech_ces(c(Lab = .25, Ene = .05, Mat = .35, Srv = .15, Cap = .20), rho_ces = -0.3,
+                         A_override = list(Lab_Ene = -0.01))
+p4  <- simulate_translog_panel(N = 300, years = 2015:2022, tl = tl4, sd_w_fe = c(Ene = 1))
+fit4 <- translog_gmm(p4, inputs = c("Lab", "Ene", "Mat", "Srv"), fixed = "Cap")
+fit4$A                      # 5 x 5 curvature matrix
+fit4$data$rho_Lab_Ene_hat   # firm-level elasticity of labour to the energy price
+```
+
+Parameters and outputs are named from the labels: `a_LE` and `rho_LE_hat` with single-letter labels, `a_Lab_Ene` and `rho_Lab_Ene_hat` otherwise; all $n_V^2$ entries of each firm-year's elasticity matrix are returned.
+
+### Your own data
+
+One row per firm-year with `id`, `year`, log revenue `r`, the log quantity of each input and the bill of each variable input (in the money units of revenue). By default the columns are the lower-case label for the quantity and the lower-case label followed by `e` for the bill (`l, e, m, k` and `le, ee, me`); otherwise say which columns to use:
+
+```r
+fit <- translog_gmm(my_sector, inputs = c("L", "E", "M"), fixed = "K",
+                    x = c(L = "log_emp", E = "log_energy", M = "log_mat"), k = "log_capital",
+                    bill = c(L = "wagebill", E = "energy_cost", M = "mat_cost"), r = "log_sales",
+                    lasso = "bic")
 elas <- predict_firm(fit, my_sector)   # markups and elasticities for every firm-year, lag or not
 ```
 
-`lasso = "bic"` lets a lasso-type GMM (Caner 2009) decide, sector by sector, which of the six curvature terms the data support; the rest are refit by plain GMM.
+Estimate sector by sector (the curvature is a sector parameter; markups and elasticities are firm-level outputs). `lasso = "bic"` lets a lasso-type GMM (Caner 2009) decide, sector by sector, which curvature terms the data support; the rest are refit by plain GMM.
 
 ## Try it in the browser
 
-The [Monte Carlo lab](montecarlo.qmd) runs the whole pipeline in your browser: choose the technology, the dispersion of markups and prices, the sample size, and see how well the estimator recovers the curvature, the markups and the firm-level elasticities.
+The [Monte Carlo lab](montecarlo.qmd) runs the whole pipeline in your browser: choose the inputs and their labels, the technology, the dispersion of markups and prices, the sample size, and see how well the estimator recovers the curvature, the markups and the firm-level elasticities.
 
 ## Reference
 
