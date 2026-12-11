@@ -65,6 +65,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script src="site_libs/quarto-search/fuse.min.js"></script>
 <script src="site_libs/quarto-search/quarto-search.js"></script>
 <meta name="quarto:offset" content="./">
+<link href="./img/favicon.png" rel="icon" type="image/png">
 <script src="site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
 <script src="site_libs/quarto-html/popper.min.js"></script>
@@ -143,6 +144,9 @@ window.Quarto = {
     <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
+    <a href="./index.html" class="navbar-brand navbar-brand-logo">
+    <img src="./img/logo_mark.png" alt="transelastic" class="navbar-logo">
+    </a>
     <a class="navbar-brand" href="./index.html">
     <span class="navbar-title">transelastic</span>
     </a>
@@ -200,28 +204,18 @@ window.Quarto = {
 </nav>
     </div>
 <!-- main -->
-<main class="content" id="quarto-document-content">
+<main class="content" id="quarto-document-content"><header id="title-block-header" class="quarto-title-block"></header>
 
-<header id="title-block-header" class="quarto-title-block default">
-<div class="quarto-title">
-<h1 class="title">transelastic</h1>
-<p class="subtitle lead">Firm-level short-run price elasticities and markups from a translog revenue function</p>
+
+
+
+<div class="hero">
+<p><img src="img/logo_mark.png" class="hero-logo img-fluid" width="300"></p>
+<section id="transelastic" class="level1 hero-text">
+<h1>transelastic</h1>
+<p>Firm-level short-run price elasticities and markups from a translog revenue function</p>
+</section>
 </div>
-
-
-
-<div class="quarto-title-meta">
-
-    
-  
-    
-  </div>
-  
-
-
-</header>
-
-
 <p><code>transelastic</code> estimates <strong>short-run own- and cross-price elasticities of a firm’s variable inputs, firm by firm</strong>, together with each firm’s markup, from an ordinary firm panel: revenue, the inputs’ bills and quantities. The inputs can be any set — labour, energy and materials with capital quasi-fixed are the defaults, but the estimator takes any number of variable inputs with any labels (add services, split energy into electricity and fuels, or use whatever a dataset records) and one quasi-fixed input. It applies to any question that turns on how much one input moves when another’s price changes while the quasi-fixed input is held: energy price shocks and employment, minimum wages and automation, tariffs on intermediate inputs, carbon pricing and fuel switching.</p>
 <p>The application it was built for is energy prices and jobs — Martin and Tomaselli, <em>Who loses jobs when energy prices rise? Firm-level elasticities and the targeting of support</em> — and that is the example used throughout.</p>
 <p>Two ideas make this possible with so little data:</p>

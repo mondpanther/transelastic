@@ -8,10 +8,13 @@ project:
 
 website:
   title: "transelastic"
+  favicon: img/favicon.png
   description: "Firm-level cross-price elasticities and markups from a translog revenue function"
   navbar:
     background: "#1b4f72"
     foreground: "#ffffff"
+    logo: img/logo_mark.png
+    logo-alt: "transelastic"
     left:
       - href: index.qmd
         text: Home

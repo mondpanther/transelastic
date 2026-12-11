@@ -1,4 +1,4 @@
-# transelastic
+# transelastic <img src="man/figures/logo.png" align="right" height="120" alt="" />
 
 Firm-level short-run own- and cross-price elasticities of any set of variable inputs, and firm-specific markups, from a translog revenue function — the estimator behind Martin and Tomaselli, *Who loses jobs when energy prices rise? Firm-level elasticities and the targeting of support*. Built for labour, energy and materials with capital quasi-fixed (the defaults), it takes any number of variable inputs with any labels, so it applies to any question about how one input responds to another's price in the short run.
 
