@@ -5,6 +5,8 @@ project:
     - index.qmd
     - montecarlo.qmd
     - method.qmd
+  resources:
+    - talks/
 
 website:
   title: "transelastic"
